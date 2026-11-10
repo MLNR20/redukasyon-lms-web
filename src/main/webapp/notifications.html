@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Notifications</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Notifications</h1>
+                        <p class="text-sm text-gray-500">Everything sent to you. New ones appear here as they arrive.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button id="mark-all" type="button"
+                                class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100">
+                            Mark all read
+                        </button>
+                        <div data-lms-notifications class="relative"></div>
+                    </div>
+                </div>
+
+                <p id="message" class="hidden mb-4 text-sm text-red-600" role="alert"></p>
+
+                <!-- Reusable data table: assets/js/components/lms-datatable.js -->
+                <div id="notification-table"></div>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script src="assets/js/components/lms-datatable.js"></script>
+        <script src="assets/js/components/lms-notifications.js"></script>
+        <script>
+            $(function () {
+                var $message = $('#message');
+
+                function showError(xhr) {
+                    $message.text(LMS.errorMessage(xhr)).removeClass('hidden');
+                }
+
+                // Only relative in-app paths are links (the server checks too).
+                function safeLink(link) {
+                    return typeof link === 'string' && /^[A-Za-z0-9_][A-Za-z0-9_.\/?=&%#-]*$/.test(link) ? link : null;
+                }
+
+                function actionButton(label, attr, id, style) {
+                    return $('<button>').attr({type: 'button'}).attr(attr, id).addClass('font-medium hover:underline ' + style).text(label);
+                }
+
+                $('#notification-table').lmsDataTable({
+                    ariaLabel: 'Notifications',
+                    emptyText: 'You have no notifications.',
+                    pageSize: 10,
+                    ajax: {url: 'api/notifications?limit=100', dataSrc: function (json) { return json.notifications; }},
+                    rowClass: function (n) { return n.read ? '' : 'bg-blue-50'; },
+                    columns: [
+                        {key: 'read', title: 'Status', sortable: true, type: 'boolean',
+                         searchText: function (n) { return n.read ? 'read' : 'unread'; },
+                         render: function (read) {
+                             return $('<span>').addClass('px-2 py-0.5 text-xs font-medium rounded-full ' + (read ? 'bg-gray-100 text-gray-600' : 'bg-blue-100 text-blue-800'))
+                                     .text(read ? 'Read' : 'Unread');
+                         }},
+                        {key: 'type', title: 'Type', sortable: true,
+                         render: function (type) { return type.charAt(0) + type.slice(1).toLowerCase(); }},
+                        {key: 'title', title: 'Title', sortable: true,
+                         render: function (title, n) {
+                             var link = safeLink(n.link);
+                             return link ? $('<a>').addClass('font-medium text-blue-700 hover:underline').attr('href', link).text(title)
+                                         : $('<span>').addClass('font-medium').text(title);
+                         }},
+                        {key: 'message', title: 'Message', className: 'min-w-[14rem]'},
+                        {key: 'dateCreated', title: 'Received', sortable: true, type: 'date',
+                         render: function (iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(); }},
+                        {title: 'Actions',
+                         render: function (_, n) {
+                             var $box = $('<div>').addClass('flex gap-3 text-sm');
+                             if (!n.read) { $box.append(actionButton('Mark read', 'data-read', n.id, 'text-blue-700')); }
+                             return $box.append(actionButton('Dismiss', 'data-dismiss', n.id, 'text-red-600'));
+                         }}
+                    ]
+                });
+
+                var $table = $('#notification-table');
+                $table.on('click', '[data-read]', function () {
+                    $.ajax({url: 'api/notifications', method: 'POST', data: {action: 'read', id: $(this).attr('data-read')}})
+                        .done(function () { $table.lmsDataTable('reload'); })
+                        .fail(showError);
+                });
+                $table.on('click', '[data-dismiss]', function () {
+                    $.ajax({url: 'api/notifications?id=' + encodeURIComponent($(this).attr('data-dismiss')), method: 'DELETE'})
+                        .done(function () { $table.lmsDataTable('reload'); })
+                        .fail(showError);
+                });
+                $('#mark-all').on('click', function () {
+                    $.ajax({url: 'api/notifications', method: 'POST', data: {action: 'readAll'}})
+                        .done(function () { $table.lmsDataTable('reload'); })
+                        .fail(showError);
+                });
+
+                // The bell pushes live updates; keep the table in step with them.
+                $(document).on('lms:notification lms:unread', function () { $table.lmsDataTable('reload'); });
+
+                LMS.init().fail(function (xhr) {
+                    if (xhr.status !== 401) { showError(xhr); }
+                });
+            });
+        </script>
+    </body>
+</html>

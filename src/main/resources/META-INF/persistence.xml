@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence version="3.0" xmlns="https://jakarta.ee/xml/ns/persistence"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="https://jakarta.ee/xml/ns/persistence https://jakarta.ee/xml/ns/persistence/persistence_3_0.xsd">
+    <persistence-unit name="LMS_PU" transaction-type="RESOURCE_LOCAL">
+        <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
+        <class>com.mycompany.lms_redukasyon.models.BaseEntity</class>
+        <class>com.mycompany.lms_redukasyon.models.Role</class>
+        <class>com.mycompany.lms_redukasyon.models.User</class>
+        <class>com.mycompany.lms_redukasyon.models.RefreshToken</class>
+        <class>com.mycompany.lms_redukasyon.models.PasswordResetToken</class>
+        <class>com.mycompany.lms_redukasyon.models.Course</class>
+        <class>com.mycompany.lms_redukasyon.models.Module</class>
+        <class>com.mycompany.lms_redukasyon.models.ModuleContent</class>
+        <class>com.mycompany.lms_redukasyon.models.Quiz</class>
+        <class>com.mycompany.lms_redukasyon.models.QuizQuestion</class>
+        <class>com.mycompany.lms_redukasyon.models.QuizOption</class>
+        <class>com.mycompany.lms_redukasyon.models.QuizAttempt</class>
+        <class>com.mycompany.lms_redukasyon.models.Notification</class>
+        <class>com.mycompany.lms_redukasyon.models.AuditLog</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+        <!-- No shared (L2) cache: a cached Course would keep a stale, empty `modules` list after
+             modules are added through ModuleRepository, and edits made straight in the database
+             would not show up. Fine at this scale. -->
+        <shared-cache-mode>NONE</shared-cache-mode>
+
+        <properties>
+            <property name="jakarta.persistence.jdbc.driver" value="com.microsoft.sqlserver.jdbc.SQLServerDriver"/>
+            <!-- Default connection. Override at runtime (no rebuild) with the LMS_DB_URL,
+                 LMS_DB_USER and LMS_DB_PASSWORD environment variables or -D system properties. -->
+            <property name="jakarta.persistence.jdbc.url"
+                      value="jdbc:sqlserver://localhost;instanceName=MSSQLSERVER2025;databaseName=lms_redukasyon;integratedSecurity=true;encrypt=true;trustServerCertificate=true;"/>
+
+            <property name="eclipselink.target-database" value="SQLServer"/>
+            <!-- Creates the users table on first start and adds new columns later; never drops data. -->
+            <property name="eclipselink.ddl-generation" value="create-or-extend-tables"/>
+            <property name="eclipselink.ddl-generation.output-mode" value="database"/>
+            <property name="eclipselink.logging.level" value="WARNING"/>
+        </properties>
+    </persistence-unit>
+</persistence>

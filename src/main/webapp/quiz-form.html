@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Quiz</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0 max-w-3xl">
+                <a id="back-link" href="courses.html" class="inline-block mb-4 text-sm font-medium text-blue-700 hover:underline">&larr; Back to course</a>
+
+                <!-- ============ Quiz details ============ -->
+                <div class="p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <h1 id="form-title" class="mb-6 text-2xl font-bold text-gray-900">New quiz</h1>
+
+                    <form id="quiz-form" class="space-y-5" novalidate>
+                        <div>
+                            <label for="title" class="block mb-2 text-sm font-medium text-gray-900">Title</label>
+                            <input type="text" id="title" required maxlength="200"
+                                   class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                        </div>
+
+                        <div class="grid gap-5 sm:grid-cols-3">
+                            <div>
+                                <label for="passingScore" class="block mb-2 text-sm font-medium text-gray-900">Passing score (%)</label>
+                                <input type="number" id="passingScore" min="1" max="100" value="60"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            </div>
+                            <div>
+                                <label for="maxAttempts" class="block mb-2 text-sm font-medium text-gray-900">Attempts allowed</label>
+                                <input type="number" id="maxAttempts" min="1" max="100" placeholder="Unlimited"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            </div>
+                            <div>
+                                <label for="position" class="block mb-2 text-sm font-medium text-gray-900">Position</label>
+                                <input type="number" id="position" min="1" max="10000" placeholder="Last"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="description" class="block mb-2 text-sm font-medium text-gray-900">Instructions</label>
+                            <textarea id="description" data-placeholder="What should students know before they start?"></textarea>
+                        </div>
+
+                        <!-- Only offered once the quiz exists and has questions -->
+                        <label id="published-row" class="hidden items-center gap-2 text-sm font-medium text-gray-900">
+                            <input type="checkbox" id="published" class="w-4 h-4 border-gray-300 rounded">
+                            Published (students can take it)
+                        </label>
+
+                        <p id="form-error" class="hidden text-sm text-red-600" role="alert"></p>
+                        <p id="form-ok" class="hidden text-sm text-green-700" role="status"></p>
+
+                        <div class="flex items-center gap-4">
+                            <button type="submit" id="save"
+                                    class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 disabled:opacity-60">
+                                Save quiz
+                            </button>
+                            <a id="preview-link" href="#" class="hidden text-sm font-medium text-blue-700 hover:underline">Preview quiz</a>
+                            <a id="cancel-link" href="courses.html" class="text-sm font-medium text-gray-600 hover:underline">Back</a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ============ Questions (after the quiz is saved) ============ -->
+                <section id="questions-section" class="hidden mt-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-xl font-semibold text-gray-900">Questions</h2>
+                        <button type="button" id="add-question"
+                                class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2">
+                            Add question
+                        </button>
+                    </div>
+                    <p id="questions-error" class="hidden mb-3 text-sm text-red-600" role="alert"></p>
+
+                    <form id="question-form" class="hidden p-5 mb-4 space-y-4 bg-white border border-blue-200 rounded-lg shadow-sm" novalidate>
+                        <h3 id="question-form-title" class="text-lg font-semibold text-gray-900">New question</h3>
+                        <div>
+                            <label for="q-text" class="block mb-2 text-sm font-medium text-gray-900">Question</label>
+                            <textarea id="q-text" rows="2" maxlength="1000"
+                                      class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"></textarea>
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            <div class="sm:col-span-2">
+                                <label for="q-type" class="block mb-2 text-sm font-medium text-gray-900">Type</label>
+                                <select id="q-type"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                                    <option value="SINGLE_CHOICE">Single choice (one correct answer)</option>
+                                    <option value="MULTIPLE_CHOICE">Multiple choice (select all that apply)</option>
+                                    <option value="TRUE_FALSE">True / False</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="q-points" class="block mb-2 text-sm font-medium text-gray-900">Points</label>
+                                <input type="number" id="q-points" min="1" max="100" value="1"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            </div>
+                        </div>
+
+                        <div id="q-choice-box">
+                            <p class="mb-2 text-sm font-medium text-gray-900">Options <span class="font-normal text-gray-500">(tick the correct ones)</span></p>
+                            <div id="q-options" class="space-y-2"></div>
+                            <button type="button" id="add-option" class="mt-2 text-sm font-medium text-blue-700 hover:underline">+ Add option</button>
+                        </div>
+
+                        <div id="q-tf-box" class="hidden">
+                            <p class="mb-2 text-sm font-medium text-gray-900">The correct answer is</p>
+                            <label class="mr-6 text-sm"><input type="radio" name="q-tf" value="0" checked class="mr-1">True</label>
+                            <label class="text-sm"><input type="radio" name="q-tf" value="1" class="mr-1">False</label>
+                        </div>
+
+                        <p id="question-error" class="hidden text-sm text-red-600" role="alert"></p>
+                        <div class="flex items-center gap-4">
+                            <button type="submit" id="save-question"
+                                    class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 disabled:opacity-60">
+                                Save question
+                            </button>
+                            <button type="button" id="cancel-question" class="text-sm font-medium text-gray-600 hover:underline">Cancel</button>
+                        </div>
+                    </form>
+
+                    <div id="question-list" class="space-y-3"></div>
+                    <p id="no-questions" class="hidden text-sm text-gray-500">No questions yet. Add at least one before publishing.</p>
+                </section>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script src="assets/js/components/lms-rich-text.js"></script>
+        <script>
+            $(function () {
+                var quizId = LMS.param('id');           // set when editing
+                var moduleId = LMS.param('moduleId');   // set when creating
+                var courseId = null;
+                var editingQuestionId = null;           // null = adding a new question
+                var questionsById = {};
+                var $form = $('#quiz-form');
+                var $error = $('#form-error');
+                var $ok = $('#form-ok');
+                var $save = $('#save');
+                var TYPE_LABEL = {SINGLE_CHOICE: 'Single choice', MULTIPLE_CHOICE: 'Multiple choice', TRUE_FALSE: 'True / False'};
+                var MAX_OPTIONS = 10;
+
+                function showError(text) {
+                    $ok.addClass('hidden');
+                    $error.text(text).removeClass('hidden');
+                }
+
+                function pointBackTo(id) {
+                    var url = 'course.html?id=' + encodeURIComponent(id);
+                    $('#back-link, #cancel-link').attr('href', url);
+                }
+
+                function startEditor() {
+                    $('#description').lmsRichText({height: 200});
+                }
+
+                // ================================================================ quiz details
+
+                $form.on('submit', function (e) {
+                    e.preventDefault();
+                    $error.addClass('hidden');
+                    $ok.addClass('hidden');
+
+                    var title = $.trim($('#title').val());
+                    if (!title) {
+                        showError('Please enter a title.');
+                        return;
+                    }
+                    var data = {
+                        id: quizId || '',
+                        moduleId: moduleId || '',
+                        title: title,
+                        passingScore: $.trim($('#passingScore').val()),
+                        maxAttempts: $.trim($('#maxAttempts').val()),
+                        position: $.trim($('#position').val()),
+                        description: $('#description').lmsRichText('html')
+                    };
+                    if (quizId) {
+                        data.published = $('#published').is(':checked');
+                    }
+
+                    $save.prop('disabled', true);
+                    $.ajax({url: 'api/quizzes', method: 'POST', dataType: 'json', data: data})
+                        .done(function (saved) {
+                            if (!quizId) { // continue on the edit page so questions can be added
+                                window.location.href = 'quiz-form.html?id=' + encodeURIComponent(saved.id);
+                                return;
+                            }
+                            $save.prop('disabled', false);
+                            $ok.text('Saved.').removeClass('hidden');
+                        })
+                        .fail(function (xhr) {
+                            $save.prop('disabled', false);
+                            if (xhr.status === 401) {
+                                window.location.href = 'login.html';
+                            } else {
+                                showError(LMS.errorMessage(xhr));
+                                if (quizId) { // a rejected publish should not leave the box ticked
+                                    $('#published').prop('checked', false);
+                                }
+                            }
+                        });
+                });
+
+                // ================================================================ questions
+
+                function questionError(text) {
+                    $('#questions-error').text(text).removeClass('hidden');
+                }
+
+                function addOptionRow(text, correct) {
+                    var multi = $('#q-type').val() === 'MULTIPLE_CHOICE';
+                    var $row = $('<div>').addClass('flex items-center gap-2 q-option-row');
+                    $row.append($('<input>').attr('type', multi ? 'checkbox' : 'radio').attr('name', 'q-correct')
+                            .addClass('q-correct w-4 h-4').prop('checked', !!correct));
+                    $row.append($('<input>').attr({type: 'text', maxlength: 500, placeholder: 'Option text'})
+                            .addClass('q-option-text flex-1 bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg p-2').val(text || ''));
+                    $row.append($('<button>').attr({type: 'button', 'aria-label': 'Remove option'})
+                            .addClass('q-remove text-sm text-red-600 hover:underline').text('Remove'));
+                    $('#q-options').append($row);
+                }
+
+                // Switching single <-> multiple turns the radios into checkboxes (and back), keeping the text.
+                function renderOptionControls() {
+                    var type = $('#q-type').val();
+                    var isTf = type === 'TRUE_FALSE';
+                    $('#q-choice-box').toggleClass('hidden', isTf);
+                    $('#q-tf-box').toggleClass('hidden', !isTf);
+                    if (isTf) {
+                        return;
+                    }
+                    var rows = $('.q-option-row').map(function () {
+                        return {text: $(this).find('.q-option-text').val(), correct: $(this).find('.q-correct').is(':checked')};
+                    }).get();
+                    $('#q-options').empty();
+                    if (!rows.length) {
+                        rows = [{text: '', correct: false}, {text: '', correct: false}];
+                    }
+                    var seenCorrect = false;
+                    $.each(rows, function (_, r) {
+                        var keep = r.correct && (type === 'MULTIPLE_CHOICE' || !seenCorrect);
+                        seenCorrect = seenCorrect || r.correct;
+                        addOptionRow(r.text, keep);
+                    });
+                }
+
+                function openQuestionForm(q) {
+                    editingQuestionId = q ? q.id : null;
+                    $('#question-form-title').text(q ? 'Edit question' : 'New question');
+                    $('#q-text').val(q ? q.text : '');
+                    $('#q-type').val(q ? q.type : 'SINGLE_CHOICE');
+                    $('#q-points').val(q ? q.points : 1);
+                    $('#q-options').empty();
+                    if (q && q.type === 'TRUE_FALSE') {
+                        $('input[name=q-tf][value=' + (q.options[0] && q.options[0].correct ? 0 : 1) + ']').prop('checked', true);
+                    } else if (q) {
+                        $.each(q.options, function (_, o) { addOptionRow(o.text, o.correct); });
+                    }
+                    $('#question-error').addClass('hidden');
+                    renderOptionControls();
+                    $('#question-form').removeClass('hidden');
+                    $('#q-text').trigger('focus');
+                }
+
+                function closeQuestionForm() {
+                    $('#question-form').addClass('hidden');
+                    editingQuestionId = null;
+                }
+
+                function questionCard(q) {
+                    var $opts = $('<ul>').addClass('mt-2 ml-1 space-y-1 text-sm');
+                    $.each(q.options, function (_, o) {
+                        $opts.append($('<li>').addClass(o.correct ? 'text-green-700 font-medium' : 'text-gray-700')
+                                .text((o.correct ? '✓ ' : '• ') + o.text));
+                    });
+                    return $('<div>').addClass('p-4 bg-white border border-gray-200 rounded-lg shadow-sm')
+                            .append($('<p>').addClass('font-medium text-gray-900').text(q.position + '. ' + q.text))
+                            .append($('<p>').addClass('mt-1 text-xs text-gray-500')
+                                    .text(TYPE_LABEL[q.type] + ' · ' + q.points + ' point' + (q.points === 1 ? '' : 's')))
+                            .append($opts)
+                            .append($('<div>').addClass('flex gap-4 mt-3 text-sm font-medium')
+                                    .append($('<button>').attr({type: 'button', 'data-edit-question': q.id}).addClass('text-blue-700 hover:underline').text('Edit'))
+                                    .append($('<button>').attr({type: 'button', 'data-delete-question': q.id}).addClass('text-red-600 hover:underline').text('Delete')));
+                }
+
+                function loadQuestions() {
+                    $.ajax({url: 'api/quiz-questions?quizId=' + encodeURIComponent(quizId), dataType: 'json'})
+                        .done(function (list) {
+                            var $list = $('#question-list').empty();
+                            questionsById = {};
+                            $.each(list, function (_, q) {
+                                questionsById[q.id] = q;
+                                $list.append(questionCard(q));
+                            });
+                            $('#no-questions').toggleClass('hidden', list.length > 0);
+                            $('#published-row').toggleClass('hidden', list.length === 0).toggleClass('flex', list.length > 0);
+                            $('#questions-error').addClass('hidden');
+                        })
+                        .fail(function (xhr) {
+                            questionError(LMS.errorMessage(xhr, 'Could not load the questions.'));
+                        });
+                }
+
+                $('#add-question').on('click', function () { openQuestionForm(null); });
+                $('#cancel-question').on('click', closeQuestionForm);
+                $('#q-type').on('change', renderOptionControls);
+                $('#add-option').on('click', function () {
+                    if ($('.q-option-row').length >= MAX_OPTIONS) {
+                        $('#question-error').text('A question can have at most ' + MAX_OPTIONS + ' options.').removeClass('hidden');
+                        return;
+                    }
+                    addOptionRow('', false);
+                });
+                $('#q-options').on('click', '.q-remove', function () {
+                    $(this).closest('.q-option-row').remove();
+                });
+
+                $('#question-list').on('click', '[data-edit-question]', function () {
+                    openQuestionForm(questionsById[$(this).attr('data-edit-question')]);
+                });
+                $('#question-list').on('click', '[data-delete-question]', function () {
+                    var $btn = $(this);
+                    if (!window.confirm('Delete this question?')) {
+                        return;
+                    }
+                    $btn.prop('disabled', true);
+                    $.ajax({url: 'api/quiz-questions?id=' + encodeURIComponent($btn.attr('data-delete-question')), method: 'DELETE'})
+                        .done(loadQuestions)
+                        .fail(function (xhr) {
+                            $btn.prop('disabled', false);
+                            questionError(LMS.errorMessage(xhr));
+                        });
+                });
+
+                $('#question-form').on('submit', function (e) {
+                    e.preventDefault();
+                    var $qError = $('#question-error').addClass('hidden');
+                    var type = $('#q-type').val();
+                    var text = $.trim($('#q-text').val());
+                    if (!text) {
+                        $qError.text('Please enter the question.').removeClass('hidden');
+                        return;
+                    }
+
+                    // Repeated "option" / "correct" fields; correct = 0-based index of the option.
+                    var data = [
+                        {name: 'id', value: editingQuestionId || ''},
+                        {name: 'quizId', value: quizId},
+                        {name: 'text', value: text},
+                        {name: 'type', value: type},
+                        {name: 'points', value: $.trim($('#q-points').val())}
+                    ];
+                    if (type === 'TRUE_FALSE') {
+                        data.push({name: 'correct', value: $('input[name=q-tf]:checked').val()});
+                    } else {
+                        $('.q-option-row').each(function (i) {
+                            data.push({name: 'option', value: $(this).find('.q-option-text').val()});
+                            if ($(this).find('.q-correct').is(':checked')) {
+                                data.push({name: 'correct', value: i});
+                            }
+                        });
+                    }
+
+                    var $btn = $('#save-question').prop('disabled', true);
+                    $.ajax({url: 'api/quiz-questions', method: 'POST', dataType: 'json', data: data})
+                        .done(function () {
+                            $btn.prop('disabled', false);
+                            closeQuestionForm();
+                            loadQuestions();
+                        })
+                        .fail(function (xhr) {
+                            $btn.prop('disabled', false);
+                            $qError.text(LMS.errorMessage(xhr)).removeClass('hidden');
+                        });
+                });
+
+                // ================================================================ start up
+
+                if (!quizId && !moduleId) {
+                    $form.find('input, button').prop('disabled', true);
+                    showError('No module selected.');
+                    return;
+                }
+
+                LMS.init().done(function (me) {
+                    if (!LMS.canManage(me)) { // students cannot edit; the server enforces this too
+                        window.location.href = 'courses.html';
+                        return;
+                    }
+                    if (!quizId) {
+                        // The module only knows its course through the modules API.
+                        $.ajax({url: 'api/modules?id=' + encodeURIComponent(moduleId), dataType: 'json'}).done(function (m) {
+                            courseId = m.courseId;
+                            pointBackTo(courseId);
+                        });
+                        startEditor();
+                        return;
+                    }
+                    $.ajax({url: 'api/quizzes?id=' + encodeURIComponent(quizId), dataType: 'json'})
+                        .done(function (q) {
+                            if (!q.canEdit) { // not your course; the server would refuse the save anyway
+                                window.location.href = 'courses.html';
+                                return;
+                            }
+                            moduleId = String(q.moduleId);
+                            courseId = q.courseId;
+                            pointBackTo(courseId);
+                            document.title = 'Edit ' + q.title;
+                            $('#form-title').text('Edit quiz');
+                            $('#title').val(q.title);
+                            $('#passingScore').val(q.passingScore);
+                            $('#maxAttempts').val(q.maxAttempts === null ? '' : q.maxAttempts);
+                            $('#position').val(q.position);
+                            $('#published').prop('checked', q.published);
+                            $('#description').val(q.description); // must be set before the editor starts
+                            $('#preview-link').attr('href', 'quiz.html?id=' + encodeURIComponent(q.id)).removeClass('hidden');
+                            startEditor();
+                            $('#questions-section').removeClass('hidden');
+                            loadQuestions();
+                        })
+                        .fail(function (xhr) {
+                            $form.find('input, button').prop('disabled', true);
+                            showError(LMS.errorMessage(xhr, 'Could not load the quiz.'));
+                        });
+                });
+            });
+        </script>
+    </body>
+</html>

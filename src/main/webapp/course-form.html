@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Course</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <a href="courses.html" class="inline-block mb-4 text-sm font-medium text-blue-700 hover:underline">&larr; All courses</a>
+
+                <div class="max-w-3xl p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <h1 id="form-title" class="mb-6 text-2xl font-bold text-gray-900">New course</h1>
+
+                    <form id="course-form" class="space-y-5" novalidate>
+                        <div>
+                            <label for="title" class="block mb-2 text-sm font-medium text-gray-900">Title</label>
+                            <input type="text" id="title" name="title" required maxlength="200"
+                                   class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                        </div>
+
+                        <div>
+                            <label for="description" class="block mb-2 text-sm font-medium text-gray-900">Description</label>
+                            <!-- Turned into a rich text editor by $.fn.lmsRichText once the course is loaded -->
+                            <textarea id="description" name="description" data-placeholder="Describe what students will learn"></textarea>
+                        </div>
+
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <div>
+                                <label for="status" class="block mb-2 text-sm font-medium text-gray-900">Status</label>
+                                <select id="status" name="status"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                                    <option value="DRAFT" selected>Draft</option>
+                                    <option value="ACTIVE">Active</option>
+                                    <option value="ARCHIVED">Archived</option>
+                                </select>
+                            </div>
+                            <div class="flex items-end">
+                                <label class="inline-flex items-center gap-2 pb-2.5 text-sm font-medium text-gray-900">
+                                    <input type="checkbox" id="published" name="published"
+                                           class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500">
+                                    Published (visible to students)
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Admins only: hand the course to another teacher. Blank = keep / yourself. -->
+                        <div id="teacher-row" class="hidden">
+                            <label for="teacherId" class="block mb-2 text-sm font-medium text-gray-900">Teacher</label>
+                            <select id="teacherId" name="teacherId"
+                                    class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                                <option value="">Myself</option>
+                            </select>
+                        </div>
+
+                        <p id="form-error" class="hidden text-sm text-red-600" role="alert"></p>
+
+                        <div class="flex items-center gap-4">
+                            <button type="submit" id="save"
+                                    class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 disabled:opacity-60">
+                                Save course
+                            </button>
+                            <a href="courses.html" class="text-sm font-medium text-gray-600 hover:underline">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script src="assets/js/components/lms-rich-text.js"></script>
+        <script>
+            $(function () {
+                var courseId = LMS.param('id'); // null when creating
+                var $form = $('#course-form');
+                var $error = $('#form-error');
+                var $save = $('#save');
+
+                function showError(text) {
+                    $error.text(text).removeClass('hidden');
+                }
+
+                function startEditor() {
+                    $('#description').lmsRichText({height: 260});
+                }
+
+                function fill(c) {
+                    document.title = 'Edit ' + c.title;
+                    $('#form-title').text('Edit course');
+                    $('#title').val(c.title);
+                    $('#status').val(c.status);
+                    $('#published').prop('checked', c.published);
+                    $('#description').val(c.description); // must be set before the editor starts
+                }
+
+                $form.on('submit', function (e) {
+                    e.preventDefault();
+                    $error.addClass('hidden');
+
+                    var title = $.trim($('#title').val());
+                    if (!title) {
+                        showError('Please enter a title.');
+                        return;
+                    }
+                    if ($('#published').is(':checked') && $('#status').val() === 'ARCHIVED') {
+                        showError('An archived course cannot be published.');
+                        return;
+                    }
+
+                    $save.prop('disabled', true);
+                    $.ajax({
+                        url: 'api/courses',
+                        method: 'POST',
+                        dataType: 'json',
+                        data: {
+                            id: courseId || '',
+                            title: title,
+                            status: $('#status').val(),
+                            published: $('#published').is(':checked'),
+                            teacherId: $('#teacherId').val() || '', // only admins can change it; the server enforces that
+                            description: $('#description').lmsRichText('html')
+                        }
+                    }).done(function (saved) {
+                        window.location.href = 'course.html?id=' + encodeURIComponent(saved.id);
+                    }).fail(function (xhr) {
+                        $save.prop('disabled', false);
+                        if (xhr.status === 401) {
+                            window.location.href = 'login.html';
+                        } else {
+                            showError(LMS.errorMessage(xhr));
+                        }
+                    });
+                });
+
+                LMS.init().done(function (me) {
+                    if (!LMS.canManage(me)) { // students cannot edit; the server enforces this too
+                        window.location.href = 'courses.html';
+                        return;
+                    }
+                    // Admins get an owner picker, filled from /api/teachers.
+                    var teachersLoaded = $.Deferred().resolve().promise();
+                    if (LMS.isAdmin(me)) {
+                        $('#teacher-row').removeClass('hidden');
+                        teachersLoaded = $.ajax({url: 'api/teachers', dataType: 'json'}).done(function (teachers) {
+                            $.each(teachers, function (_, t) {
+                                $('#teacherId').append($('<option>').val(t.id).text(t.name + ' (' + t.role.toLowerCase() + ')'));
+                            });
+                        });
+                    }
+                    if (!courseId) {
+                        startEditor();
+                        return;
+                    }
+                    $.when($.ajax({url: 'api/courses?id=' + encodeURIComponent(courseId), dataType: 'json'}), teachersLoaded)
+                        .done(function (courseResult) {
+                            var c = courseResult[0];
+                            if (!c.canEdit) { // not yours; the server would refuse the save anyway
+                                window.location.href = 'course.html?id=' + encodeURIComponent(c.id);
+                                return;
+                            }
+                            fill(c);
+                            if (LMS.isAdmin(me)) {
+                                $('#teacherId').val(String(c.teacherId));
+                            }
+                            startEditor();
+                        })
+                        .fail(function (xhr) {
+                            $form.find('input, select, button').prop('disabled', true);
+                            showError(LMS.errorMessage(xhr, 'Could not load the course.'));
+                        });
+                });
+            });
+        </script>
+    </body>
+</html>

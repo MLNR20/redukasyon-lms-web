@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Register</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar links='[{"label":"Home","href":"index.html"},{"label":"Login","href":"login.html"},{"label":"Register","href":"register.html"}]'></lms-navbar>
+
+        <main class="flex-grow flex items-center justify-center w-full px-4 py-10">
+            <div class="w-full max-w-lg p-6 sm:p-8 bg-white border border-gray-200 rounded-lg shadow-sm">
+                <h1 class="mb-1 text-2xl font-bold text-gray-900">Create an account</h1>
+                <p class="mb-6 text-sm text-gray-500">Fill in your details to join LMS Redukasyon.</p>
+
+                <form id="register-form" action="register" method="post" class="space-y-5" novalidate>
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="firstName" class="block mb-2 text-sm font-medium text-gray-900">First name</label>
+                            <input type="text" id="firstName" name="firstName" autocomplete="given-name" required maxlength="100"
+                                   class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                        </div>
+                        <div>
+                            <label for="lastName" class="block mb-2 text-sm font-medium text-gray-900">Last name</label>
+                            <input type="text" id="lastName" name="lastName" autocomplete="family-name" required maxlength="100"
+                                   class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="username" class="block mb-2 text-sm font-medium text-gray-900">Username</label>
+                        <input type="text" id="username" name="username" autocomplete="username" required maxlength="50"
+                               class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                    </div>
+
+                    <div>
+                        <label for="email" class="block mb-2 text-sm font-medium text-gray-900">Email</label>
+                        <input type="email" id="email" name="email" autocomplete="email" required maxlength="255"
+                               class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                    </div>
+
+                    <div>
+                        <label for="userType"class="block mb-2 text-sm font-medium text-gray-900">I am a</label>
+                        <select id="userType" name="userType" required
+                                class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            <option value="STUDENT" selected>Student</option>
+                            <option value="TEACHER">Teacher</option>
+                        </select>
+                    </div>
+
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="password" class="block mb-2 text-sm font-medium text-gray-900">Password</label>
+                            <input type="password" id="password" name="password" autocomplete="new-password" required minlength="8"
+                                   class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                        </div>
+                        <div>
+                            <label for="confirmPassword" class="block mb-2 text-sm font-medium text-gray-900">Confirm password</label>
+                            <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" required
+                                   class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                        </div>
+                    </div>
+                    <p class="-mt-3 text-xs text-gray-500">Use at least 8 characters.</p>
+
+                    <p id="register-error" class="hidden text-sm text-red-600" role="alert"></p>
+
+                    <button type="submit"
+                            class="w-full text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">
+                        Create account
+                    </button>
+
+                    <p class="text-sm text-gray-500">
+                        Already have an account?
+                        <a href="login.html" class="font-medium text-blue-700 hover:underline">Sign in</a>
+                    </p>
+                </form>
+            </div>
+        </main>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script>
+            $(function () {
+                var $error = $('#register-error');
+
+                // .text() never parses HTML, so an error echoed from the URL cannot inject markup.
+                function showError(message) {
+                    $error.text(message).removeClass('hidden');
+                }
+
+                // Show an error sent back by the server (RegisterServlet redirects with ?error=...).
+                var serverError = new URLSearchParams(window.location.search).get('error');
+                if (serverError) {
+                    showError(serverError);
+                }
+
+                $('#register-form').on('submit', function (e) {
+                    var $f = $(this);
+                    var message = '';
+                    if (!$.trim($f.find('[name=firstName]').val()) ||
+                        !$.trim($f.find('[name=lastName]').val()) ||
+                        !$.trim($f.find('[name=username]').val())) {
+                        message = 'Please fill in your name and username.';
+                    } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($.trim($f.find('[name=email]').val()))) {
+                        message = 'Please enter a valid email address.';
+                    } else if ($f.find('[name=password]').val().length < 8) {
+                        message = 'Password must be at least 8 characters.';
+                    } else if ($f.find('[name=password]').val() !== $f.find('[name=confirmPassword]').val()) {
+                        message = 'Passwords do not match.';
+                    }
+                    if (message) {
+                        e.preventDefault();
+                        showError(message);
+                    } else {
+                        $error.addClass('hidden');
+                    }
+                });
+            });
+        </script>
+    </body>
+</html>

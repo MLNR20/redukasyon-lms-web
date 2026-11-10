@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Login</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar links='[{"label":"Home","href":"index.html"},{"label":"Login","href":"login.html"},{"label":"Register","href":"register.html"}]'></lms-navbar>
+
+        <main class="flex-grow flex items-center justify-center w-full px-4 py-10">
+            <div class="w-full max-w-md p-6 sm:p-8 bg-white border border-gray-200 rounded-lg shadow-sm">
+                <h1 class="mb-1 text-2xl font-bold text-gray-900">Sign in</h1>
+                <p class="mb-6 text-sm text-gray-500">Welcome back. Enter your account details to continue.</p>
+
+                <form id="login-form" action="login" method="post" class="space-y-5" novalidate>
+                    <div>
+                        <label for="username" class="block mb-2 text-sm font-medium text-gray-900">Username</label>
+                        <input type="text" id="username" name="username" autocomplete="username" required maxlength="50"
+                               class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+                               placeholder="Your username">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="password" class="block text-sm font-medium text-gray-900">Password</label>
+                            <a href="forgot-password.html" class="text-sm font-medium text-blue-700 hover:underline">Forgot password?</a>
+                        </div>
+                        <input type="password" id="password" name="password" autocomplete="current-password" required
+                               class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"
+                               placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;">
+                    </div>
+
+                    <p id="login-notice" class="hidden text-sm text-green-700" role="status">Account created. You can sign in now.</p>
+                    <p id="login-reset-notice" class="hidden text-sm text-green-700" role="status">Password updated. Sign in with your new password.</p>
+                    <p id="login-error" class="hidden text-sm text-red-600" role="alert"></p>
+
+                    <button type="submit"
+                            class="w-full text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center">
+                        Sign in
+                    </button>
+
+                    <p class="text-sm text-gray-500">
+                        Don't have an account?
+                        <a href="register.html" class="font-medium text-blue-700 hover:underline">Register</a>
+                    </p>
+                </form>
+            </div>
+        </main>
+
+        <lms-footer></lms-footer>
+
+        <script>
+            // Show an error sent back by the server (textContent, so it is never parsed as HTML).
+            (function () {
+                var messages = {
+                    invalid: 'Invalid username or password.',
+                    server: 'Something went wrong on our side. Please try again.'
+                };
+                var params = new URLSearchParams(window.location.search);
+                if (params.get('registered') === '1') {
+                    document.getElementById('login-notice').classList.remove('hidden');
+                }
+                if (params.get('reset') === '1') {
+                    document.getElementById('login-reset-notice').classList.remove('hidden');
+                }
+                var code = params.get('error');
+                if (code) {
+                    var el = document.getElementById('login-error');
+                    el.textContent = messages[code] || messages.invalid;
+                    el.classList.remove('hidden');
+                }
+            })();
+
+            document.getElementById('login-form').addEventListener('submit', function (e) {
+                var error = document.getElementById('login-error');
+                var username = this.username.value.trim();
+                if (!username || !this.password.value) {
+                    e.preventDefault();
+                    error.textContent = 'Please enter your username and password.';
+                    error.classList.remove('hidden');
+                } else {
+                    error.classList.add('hidden');
+                }
+            });
+        </script>
+    </body>
+</html>

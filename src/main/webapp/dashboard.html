@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Dashboard</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <!-- The user menu is filled in from /api/me by the script at the bottom of the page -->
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"},{"label":"Students","href":"#"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <!-- "user-role" is filled in from /api/me by the script at the bottom of the page -->
+            <lms-sidebar id="sidebar" heading="Menu"
+                         items='[
+                            {"label":"Dashboard","href":"dashboard.html","icon":"layout-dashboard"},
+                            {"label":"Courses","href":"courses.html","icon":"book-open"},
+                            {"label":"Notifications","href":"notifications.html","icon":"bell"},
+                            {"label":"Students","href":"#","icon":"graduation-cap","roles":["ADMIN","TEACHER"]},
+                            {"section":"Administration","roles":["ADMIN"]},
+                            {"label":"Users","href":"#","icon":"users","roles":["ADMIN"]},
+                            {"label":"Roles","href":"#","icon":"shield-check","roles":["ADMIN"]},
+                            {"label":"Recycle bin","href":"#","icon":"trash-2","roles":["ADMIN"]}
+                         ]'></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <div class="flex items-start justify-between gap-3 mb-6">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+                        <p id="welcome" class="text-sm text-gray-500">Here is an overview of your LMS.</p>
+                    </div>
+                    <!-- Live notification bell (assets/js/components/lms-notifications.js) -->
+                    <div data-lms-notifications class="relative"></div>
+                </div>
+
+                <!-- Reusable cards (assets/js/components/lms-card.js). Values show "-" until loaded from the database -->
+                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div data-lms-card data-stat="courses" data-title="Courses" data-icon="book-open" data-tone="blue"></div>
+                    <div data-lms-card data-stat="students" data-title="Students" data-icon="graduation-cap" data-tone="green"></div>
+                    <div data-lms-card data-stat="teachers" data-title="Teachers" data-icon="presentation" data-tone="amber"></div>
+                    <div data-lms-card data-stat="admins" data-title="Admins" data-icon="shield-check" data-tone="red"></div>
+                </div>
+
+                <div class="mt-6 p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <h2 class="mb-2 text-lg font-semibold text-gray-900">Recent activity</h2>
+                    <p class="text-sm text-gray-500">Nothing to show yet.</p>
+                </div>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/components/lms-card.js"></script>
+        <script src="assets/js/components/lms-notifications.js"></script>
+        <script>
+            $(function () {
+                // Load the signed-in user. Not signed in (401) -> back to the login page.
+                $.ajax({url: 'api/me', dataType: 'json', headers: {'Accept': 'application/json'}})
+                    .done(function (me) {
+                        var role = me.role.charAt(0) + me.role.slice(1).toLowerCase();
+                        $('#navbar')
+                            .attr('user-name', me.firstName + ' ' + me.lastName)
+                            .attr('user-email', role + ' · @' + me.username);
+                        $('#sidebar').attr('user-role', me.role);
+                        $('#welcome').text('Welcome back, ' + me.firstName + '. Here is an overview of your LMS.');
+                        if (me.stats) { // only sent for administrators
+                            $.each(me.stats, function (key, value) {
+                                $('[data-stat="' + key + '"]').lmsCard('set', {value: value});
+                            });
+                        }
+                    })
+                    .fail(function (xhr) {
+                        if (xhr.status === 401) {
+                            window.location.href = 'login.html';
+                        } else {
+                            $('#welcome').text('Could not load your account details. Please refresh.');
+                        }
+                    });
+            });
+        </script>
+    </body>
+</html>

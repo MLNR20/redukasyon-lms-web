@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Quiz</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0 max-w-3xl">
+                <a id="back-link" href="courses.html" class="inline-block mb-4 text-sm font-medium text-blue-700 hover:underline">&larr; Back to course</a>
+
+                <p id="message" class="hidden mb-4 text-sm text-red-600" role="alert"></p>
+
+                <article id="quiz" class="hidden p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <h1 id="quiz-title" class="text-2xl font-bold text-gray-900"></h1>
+                    <p id="quiz-meta" class="mt-1 text-sm text-gray-500"></p>
+                    <p id="preview-note" class="hidden mt-3 px-3 py-2 text-sm text-amber-800 bg-amber-50 rounded-lg">
+                        Preview: your answers are graded but not saved.
+                    </p>
+                    <!-- Instructions are HTML that the server has already sanitized -->
+                    <div id="quiz-description" class="mt-4 text-gray-800 lms-richtext"></div>
+
+                    <div id="past" class="hidden mt-6">
+                        <h2 class="mb-2 text-sm font-semibold tracking-wide text-gray-500 uppercase">Your attempts</h2>
+                        <ul id="past-list" class="text-sm divide-y divide-gray-100"></ul>
+                    </div>
+
+                    <div id="start-box" class="mt-6">
+                        <p id="no-attempts" class="hidden text-sm text-red-600">You have used all your attempts.</p>
+                        <p id="empty-quiz" class="hidden text-sm text-gray-500">This quiz has no questions yet.</p>
+                        <button type="button" id="start"
+                                class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5">
+                            Start quiz
+                        </button>
+                    </div>
+
+                    <form id="attempt-form" class="hidden mt-6 space-y-6" novalidate>
+                        <div id="questions" class="space-y-6"></div>
+                        <p id="attempt-error" class="hidden text-sm text-red-600" role="alert"></p>
+                        <button type="submit" id="submit"
+                                class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 disabled:opacity-60">
+                            Submit answers
+                        </button>
+                    </form>
+
+                    <div id="result" class="hidden mt-6 p-4 rounded-lg">
+                        <p id="result-headline" class="text-lg font-semibold"></p>
+                        <p id="result-detail" class="mt-1 text-sm"></p>
+                        <button type="button" id="retry" class="hidden mt-3 text-sm font-medium text-blue-700 hover:underline">Try again</button>
+                    </div>
+                </article>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script>
+            $(function () {
+                var quizId = LMS.param('id');
+                var quiz = null;
+
+                function showMessage(text) {
+                    $('#message').text(text).removeClass('hidden');
+                }
+
+                function formatDate(iso) {
+                    var d = new Date(iso);
+                    return isNaN(d.getTime()) ? '' : d.toLocaleString();
+                }
+
+                function renderPast(list) {
+                    var $list = $('#past-list').empty();
+                    $.each(list, function (_, a) {
+                        $list.append($('<li>').addClass('flex justify-between py-2')
+                                .append($('<span>').text(formatDate(a.date)))
+                                .append($('<span>').addClass(a.passed ? 'text-green-700 font-medium' : 'text-red-600 font-medium')
+                                        .text(a.score + ' / ' + a.maxScore + ' (' + a.percent + '%) · ' + (a.passed ? 'Passed' : 'Not passed'))));
+                    });
+                    $('#past').toggleClass('hidden', list.length === 0);
+                }
+
+                // Questions and options are plain text, so they go in with .text().
+                function renderQuestions(list) {
+                    var $box = $('#questions').empty();
+                    $.each(list, function (i, q) {
+                        var multi = q.type === 'MULTIPLE_CHOICE';
+                        var $fieldset = $('<fieldset>').attr('data-question', q.id).addClass('p-4 border border-gray-200 rounded-lg')
+                                .append($('<legend>').addClass('px-1 font-medium text-gray-900')
+                                        .text((i + 1) + '. ' + q.text))
+                                .append($('<p>').addClass('mb-2 text-xs text-gray-500')
+                                        .text(q.points + ' point' + (q.points === 1 ? '' : 's') + (multi ? ' · select all that apply' : '')));
+                        $.each(q.options, function (_, o) {
+                            $fieldset.append($('<label>').addClass('flex items-center gap-2 py-1 text-sm text-gray-800')
+                                    .append($('<input>').attr({type: multi ? 'checkbox' : 'radio', name: 'answer_' + q.id, value: o.id})
+                                            .addClass('w-4 h-4'))
+                                    .append($('<span>').text(o.text)));
+                        });
+                        $fieldset.append($('<p>').addClass('feedback hidden mt-2 text-sm font-medium'));
+                        $box.append($fieldset);
+                    });
+                }
+
+                function startAttempt() {
+                    $('#result').addClass('hidden');
+                    $('#attempt-error').addClass('hidden');
+                    renderQuestions(quiz.questions);
+                    $('#start-box').addClass('hidden');
+                    $('#attempt-form').removeClass('hidden');
+                    $('#submit').prop('disabled', false).removeClass('hidden');
+                }
+
+                function canStart() {
+                    return quiz.questions.length > 0 && (quiz.attemptsLeft === null || quiz.attemptsLeft > 0);
+                }
+
+                function showStartBox() {
+                    var empty = quiz.questions.length === 0;
+                    var used = !empty && !canStart();
+                    $('#empty-quiz').toggleClass('hidden', !empty);
+                    $('#no-attempts').toggleClass('hidden', !used);
+                    $('#start').toggleClass('hidden', !canStart());
+                    $('#start-box').removeClass('hidden');
+                }
+
+                function loadQuiz() {
+                    return $.ajax({url: 'api/quiz-attempts?quizId=' + encodeURIComponent(quizId), dataType: 'json'})
+                        .done(function (data) {
+                            quiz = data;
+                            document.title = data.title;
+                            $('#back-link').attr('href', 'course.html?id=' + encodeURIComponent(data.courseId));
+                            $('#quiz-title').text(data.title);
+                            var meta = data.questions.length + ' question' + (data.questions.length === 1 ? '' : 's')
+                                    + ' · ' + data.totalPoints + ' point' + (data.totalPoints === 1 ? '' : 's')
+                                    + ' · pass at ' + data.passingScore + '%'
+                                    + ' · ' + (data.maxAttempts === null ? 'unlimited attempts'
+                                        : data.maxAttempts + ' attempt' + (data.maxAttempts === 1 ? '' : 's'));
+                            $('#quiz-meta').text(meta);
+                            $('#preview-note').toggleClass('hidden', !data.preview);
+                            $('#quiz-description')[0].innerHTML = data.description;
+                            renderPast(data.attempts);
+                            showStartBox();
+                            $('#quiz').removeClass('hidden');
+                        })
+                        .fail(function (xhr) {
+                            showMessage(LMS.errorMessage(xhr, 'Could not load the quiz.'));
+                        });
+                }
+
+                $('#start').on('click', startAttempt);
+
+                $('#retry').on('click', function () {
+                    $('#attempt-form, #result, #retry').addClass('hidden');
+                    loadQuiz().done(function () {
+                        if (canStart()) {
+                            startAttempt();
+                        }
+                    });
+                });
+
+                $('#attempt-form').on('submit', function (e) {
+                    e.preventDefault();
+                    var $error = $('#attempt-error').addClass('hidden');
+                    var data = [{name: 'quizId', value: quizId}];
+                    $.each($(this).serializeArray(), function (_, f) { data.push(f); });
+
+                    var unanswered = $('#questions fieldset').filter(function () {
+                        return $(this).find('input:checked').length === 0;
+                    }).length;
+                    if (unanswered > 0 && !window.confirm(unanswered + ' question(s) have no answer. Submit anyway?')) {
+                        return;
+                    }
+
+                    var $btn = $('#submit').prop('disabled', true);
+                    $.ajax({url: 'api/quiz-attempts', method: 'POST', dataType: 'json', data: data})
+                        .done(function (r) {
+                            // Mark each question right or wrong; the correct answers are never sent.
+                            $.each(r.review, function (_, item) {
+                                $('#questions fieldset[data-question=' + item.questionId + '] .feedback')
+                                    .text(item.correct ? 'Correct' : 'Not correct')
+                                    .toggleClass('text-green-700', item.correct)
+                                    .toggleClass('text-red-600', !item.correct)
+                                    .removeClass('hidden');
+                            });
+                            $('#questions input').prop('disabled', true);
+                            $btn.addClass('hidden');
+                            $('#result').removeClass('hidden bg-green-50 text-green-800 bg-red-50 text-red-800')
+                                    .addClass(r.passed ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800');
+                            $('#result-headline').text(r.passed ? 'You passed!' : 'Not passed yet');
+                            $('#result-detail').text('You scored ' + r.score + ' of ' + r.maxScore + ' points (' + r.percent
+                                    + '%). The passing score is ' + r.passingScore + '%.');
+                            $('#retry').removeClass('hidden');
+                        })
+                        .fail(function (xhr) {
+                            $btn.prop('disabled', false);
+                            if (xhr.status === 401) {
+                                window.location.href = 'login.html';
+                            } else {
+                                $error.text(LMS.errorMessage(xhr)).removeClass('hidden');
+                            }
+                        });
+                });
+
+                if (!quizId) {
+                    showMessage('No quiz selected.');
+                    return;
+                }
+                LMS.init().done(loadQuiz);
+            });
+        </script>
+    </body>
+</html>

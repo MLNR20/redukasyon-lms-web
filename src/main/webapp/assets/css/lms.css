@@ -1,0 +1,26 @@
+/* Site-wide typography: Raleway everywhere.
+   The `html` prefix raises specificity above Tailwind's preflight, which sets its
+   own font stack on html and `font-family: inherit` on form controls. */
+html body,
+html button,
+html input,
+html select,
+html textarea {
+    font-family: 'Raleway', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* Rich text produced by the editor (course descriptions, ...). Wrap rendered HTML in
+   <div class="lms-richtext">; Tailwind's preflight strips list/heading styles otherwise. */
+.lms-richtext p { margin: 0 0 .75rem; }
+.lms-richtext h1 { font-size: 1.5rem; font-weight: 700; margin: 1rem 0 .5rem; }
+.lms-richtext h2 { font-size: 1.25rem; font-weight: 700; margin: 1rem 0 .5rem; }
+.lms-richtext h3 { font-size: 1.1rem; font-weight: 600; margin: 1rem 0 .5rem; }
+.lms-richtext ul { list-style: disc; padding-left: 1.5rem; margin: 0 0 .75rem; }
+.lms-richtext ol { list-style: decimal; padding-left: 1.5rem; margin: 0 0 .75rem; }
+.lms-richtext blockquote { border-left: 4px solid #e5e7eb; padding-left: 1rem; color: #4b5563; margin: 0 0 .75rem; }
+.lms-richtext pre { background: #f3f4f6; border-radius: .5rem; padding: .75rem; overflow-x: auto; margin: 0 0 .75rem; }
+.lms-richtext a { color: #1d4ed8; text-decoration: underline; }
+.lms-richtext .ql-indent-1 { padding-left: 3rem; }
+.lms-richtext .ql-indent-2 { padding-left: 6rem; }
+.lms-richtext .ql-align-center { text-align: center; }
+.lms-richtext .ql-align-right { text-align: right; }

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Start Page</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!-- Day mode only: never follow the OS dark setting -->
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <!-- Tailwind + Flowbite (order matters; keep `defer` so they run before DOMContentLoaded) -->
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-white text-gray-900">
+        <lms-navbar user-name="Juan Dela Cruz" user-email="juan@example.com"></lms-navbar>
+
+        <main class="flex-grow w-full max-w-screen-xl mx-auto p-4">
+            <h1 class="text-3xl font-bold">Hello World!</h1>
+        </main>
+
+        <lms-footer></lms-footer>
+    </body>
+</html>

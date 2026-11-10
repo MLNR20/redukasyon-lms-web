@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Module</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <a id="back-link" href="courses.html" class="inline-block mb-4 text-sm font-medium text-blue-700 hover:underline">&larr; Back to course</a>
+
+                <div class="max-w-3xl p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <h1 id="form-title" class="mb-6 text-2xl font-bold text-gray-900">New module</h1>
+
+                    <form id="module-form" class="space-y-5" novalidate>
+                        <div class="grid gap-5 sm:grid-cols-4">
+                            <div class="sm:col-span-3">
+                                <label for="title" class="block mb-2 text-sm font-medium text-gray-900">Title</label>
+                                <input type="text" id="title" name="title" required maxlength="200"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            </div>
+                            <div>
+                                <label for="position" class="block mb-2 text-sm font-medium text-gray-900">Position</label>
+                                <input type="number" id="position" name="position" min="1" max="10000" placeholder="Last"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="description" class="block mb-2 text-sm font-medium text-gray-900">Description</label>
+                            <!-- Turned into a rich text editor by $.fn.lmsRichText once the module is loaded -->
+                            <textarea id="description" name="description" data-placeholder="What does this module cover?"></textarea>
+                        </div>
+
+                        <p id="form-error" class="hidden text-sm text-red-600" role="alert"></p>
+
+                        <div class="flex items-center gap-4">
+                            <button type="submit" id="save"
+                                    class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 disabled:opacity-60">
+                                Save module
+                            </button>
+                            <a id="cancel-link" href="courses.html" class="text-sm font-medium text-gray-600 hover:underline">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script src="assets/js/components/lms-rich-text.js"></script>
+        <script>
+            $(function () {
+                var moduleId = LMS.param('id');         // set when editing
+                var courseId = LMS.param('courseId');   // set when creating
+                var $form = $('#module-form');
+                var $error = $('#form-error');
+                var $save = $('#save');
+
+                function showError(text) {
+                    $error.text(text).removeClass('hidden');
+                }
+
+                function startEditor() {
+                    $('#description').lmsRichText({height: 260});
+                }
+
+                // Both "back" links return to the course the module belongs to.
+                function pointBackTo(id) {
+                    var url = 'course.html?id=' + encodeURIComponent(id);
+                    $('#back-link, #cancel-link').attr('href', url);
+                    return url;
+                }
+
+                if (!moduleId && !courseId) {
+                    $form.find('input, button').prop('disabled', true);
+                    showError('No course selected.');
+                    return;
+                }
+                if (courseId) {
+                    pointBackTo(courseId);
+                }
+
+                $form.on('submit', function (e) {
+                    e.preventDefault();
+                    $error.addClass('hidden');
+
+                    var title = $.trim($('#title').val());
+                    if (!title) {
+                        showError('Please enter a title.');
+                        return;
+                    }
+
+                    $save.prop('disabled', true);
+                    $.ajax({
+                        url: 'api/modules',
+                        method: 'POST',
+                        dataType: 'json',
+                        data: {
+                            id: moduleId || '',
+                            courseId: courseId || '',
+                            title: title,
+                            position: $.trim($('#position').val()),
+                            description: $('#description').lmsRichText('html')
+                        }
+                    }).done(function (saved) {
+                        window.location.href = 'course.html?id=' + encodeURIComponent(saved.courseId);
+                    }).fail(function (xhr) {
+                        $save.prop('disabled', false);
+                        if (xhr.status === 401) {
+                            window.location.href = 'login.html';
+                        } else {
+                            showError(LMS.errorMessage(xhr));
+                        }
+                    });
+                });
+
+                LMS.init().done(function (me) {
+                    if (!LMS.canManage(me)) { // students cannot edit; the server enforces this too
+                        window.location.href = 'courses.html';
+                        return;
+                    }
+                    if (!moduleId) {
+                        startEditor();
+                        return;
+                    }
+                    $.ajax({url: 'api/modules?id=' + encodeURIComponent(moduleId), dataType: 'json'})
+                        .done(function (m) {
+                            if (!m.canEdit) { // not your course; the server would refuse the save anyway
+                                window.location.href = pointBackTo(m.courseId);
+                                return;
+                            }
+                            courseId = String(m.courseId);
+                            pointBackTo(m.courseId);
+                            document.title = 'Edit ' + m.title;
+                            $('#form-title').text('Edit module');
+                            $('#title').val(m.title);
+                            $('#position').val(m.position);
+                            $('#description').val(m.description); // must be set before the editor starts
+                            startEditor();
+                        })
+                        .fail(function (xhr) {
+                            $form.find('input, button').prop('disabled', true);
+                            showError(LMS.errorMessage(xhr, 'Could not load the module.'));
+                        });
+                });
+            });
+        </script>
+    </body>
+</html>

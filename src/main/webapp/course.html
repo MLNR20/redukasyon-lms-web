@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Course</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <a href="courses.html" class="inline-block mb-4 text-sm font-medium text-blue-700 hover:underline">&larr; All courses</a>
+
+                <p id="message" class="hidden mb-4 text-sm text-red-600" role="alert"></p>
+
+                <article id="course" class="hidden p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <h1 id="course-title" class="text-2xl font-bold text-gray-900"></h1>
+                        <a id="edit-link" href="#" class="hidden text-sm font-medium text-blue-700 hover:underline">Edit</a>
+                    </div>
+                    <p id="course-teacher" class="mt-1 text-sm text-gray-500"></p>
+                    <div id="course-badges" class="flex flex-wrap gap-2 mt-3"></div>
+                    <!-- Description is HTML that the server has already sanitized -->
+                    <div id="course-description" class="mt-6 text-gray-800 lms-richtext"></div>
+                </article>
+
+                <section id="modules" class="hidden mt-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-xl font-semibold text-gray-900">Modules</h2>
+                        <a id="add-module" href="#"
+                           class="hidden text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2">
+                            Add module
+                        </a>
+                    </div>
+                    <p id="modules-message" class="hidden mb-3 text-sm text-red-600" role="alert"></p>
+                    <div id="module-list" class="space-y-4"></div>
+                    <p id="no-modules" class="hidden text-sm text-gray-500">No modules yet.</p>
+                </section>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script>
+            $(function () {
+                var STATUS_STYLE = {
+                    DRAFT: 'bg-gray-100 text-gray-700',
+                    ACTIVE: 'bg-green-100 text-green-800',
+                    ARCHIVED: 'bg-amber-100 text-amber-800'
+                };
+
+                function badge(text, style) {
+                    return $('<span>').addClass('px-2 py-0.5 text-xs font-medium rounded-full ' + style).text(text);
+                }
+
+                function showMessage(text) {
+                    $('#message').text(text).removeClass('hidden');
+                }
+
+                function moduleMessage(text) {
+                    $('#modules-message').text(text).removeClass('hidden');
+                }
+
+                var CONTENT_LABEL = {TEXT: 'Lesson', VIDEO: 'Video', LINK: 'Link'};
+
+                function sectionHeading(text, addHref) {
+                    var $h = $('<div>').addClass('flex items-center justify-between mb-2')
+                            .append($('<h4>').addClass('text-sm font-semibold tracking-wide text-gray-500 uppercase').text(text));
+                    if (addHref) {
+                        $h.append($('<a>').addClass('text-sm font-medium text-blue-700 hover:underline')
+                                .attr('href', addHref).text('+ Add'));
+                    }
+                    return $h;
+                }
+
+                // One content item. TEXT opens inline (server-sanitized HTML); VIDEO and LINK open in a new tab.
+                function contentItem(c) {
+                    var $li = $('<li>').addClass('py-2');
+                    var $title;
+                    if (c.type === 'TEXT') {
+                        var $body = $('<div>').addClass('mt-2 text-gray-800 lms-richtext');
+                        $body[0].innerHTML = c.body;
+                        $li.append($('<details>')
+                                .append($('<summary>').addClass('font-medium text-gray-900 cursor-pointer').text(c.title))
+                                .append($body));
+                    } else {
+                        $li.append($('<a>').addClass('font-medium text-blue-700 hover:underline')
+                                .attr({href: c.url, target: '_blank', rel: 'noopener noreferrer'}).text(c.title));
+                    }
+                    $li.append($('<span>').addClass('ml-2 px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600')
+                            .text(CONTENT_LABEL[c.type] || c.type));
+                    if (c.canEdit) {
+                        $li.append($('<a>').addClass('ml-3 text-sm text-blue-700 hover:underline')
+                                .attr('href', 'content-form.html?id=' + encodeURIComponent(c.id)).text('Edit'))
+                           .append($('<button>').attr({type: 'button', 'data-delete-content': c.id, 'data-title': c.title})
+                                .addClass('ml-3 text-sm text-red-600 hover:underline').text('Delete'));
+                    }
+                    return $li;
+                }
+
+                function quizItem(q) {
+                    var $li = $('<li>').addClass('py-2')
+                            .append($('<a>').addClass('font-medium text-blue-700 hover:underline')
+                                    .attr('href', 'quiz.html?id=' + encodeURIComponent(q.id)).text(q.title))
+                            .append($('<span>').addClass('ml-2 text-xs text-gray-500')
+                                    .text(q.questionCount + ' question' + (q.questionCount === 1 ? '' : 's')
+                                            + ' · pass at ' + q.passingScore + '%'));
+                    if (q.canEdit) {
+                        if (!q.published) {
+                            $li.append(badge('Draft', 'ml-2 bg-gray-100 text-gray-600'));
+                        }
+                        $li.append($('<a>').addClass('ml-3 text-sm text-blue-700 hover:underline')
+                                .attr('href', 'quiz-form.html?id=' + encodeURIComponent(q.id)).text('Edit'))
+                           .append($('<button>').attr({type: 'button', 'data-delete-quiz': q.id, 'data-title': q.title})
+                                .addClass('ml-3 text-sm text-red-600 hover:underline').text('Delete'));
+                    }
+                    return $li;
+                }
+
+                // Placeholder for a module's content and quizzes; filled in by loadExtras once the card exists.
+                function extrasSection(m) {
+                    var $box = $('<div>').addClass('mt-5 space-y-4').attr('data-module', m.id);
+                    loadExtras($box, m);
+                    return $box;
+                }
+
+                function loadExtras($box, m) {
+                    var contentsReq = $.ajax({url: 'api/contents?moduleId=' + encodeURIComponent(m.id), dataType: 'json'});
+                    var quizzesReq = $.ajax({url: 'api/quizzes?moduleId=' + encodeURIComponent(m.id), dataType: 'json'});
+                    $.when(contentsReq, quizzesReq).done(function (cRes, qRes) {
+                        var contents = cRes[0], quizzes = qRes[0];
+                        $box.empty();
+                        if (contents.length || m.canEdit) {
+                            var $c = $('<ul>').addClass('divide-y divide-gray-100');
+                            $.each(contents, function (_, c) { $c.append(contentItem(c)); });
+                            $box.append($('<div>')
+                                    .append(sectionHeading('Content', m.canEdit ? 'content-form.html?moduleId=' + encodeURIComponent(m.id) : null))
+                                    .append(contents.length ? $c : $('<p>').addClass('text-sm text-gray-500').text('No content yet.')));
+                        }
+                        if (quizzes.length || m.canEdit) {
+                            var $q = $('<ul>').addClass('divide-y divide-gray-100');
+                            $.each(quizzes, function (_, q) { $q.append(quizItem(q)); });
+                            $box.append($('<div>')
+                                    .append(sectionHeading('Quizzes', m.canEdit ? 'quiz-form.html?moduleId=' + encodeURIComponent(m.id) : null))
+                                    .append(quizzes.length ? $q : $('<p>').addClass('text-sm text-gray-500').text('No quizzes yet.')));
+                        }
+                    }).fail(function (xhr) {
+                        $box.empty().append($('<p>').addClass('text-sm text-red-600')
+                                .text(LMS.errorMessage(xhr, 'Could not load this module’s content.')));
+                    });
+                }
+
+                // Deleting a content item or quiz refreshes just its module.
+                $('#module-list').on('click', '[data-delete-content],[data-delete-quiz]', function () {
+                    var $btn = $(this);
+                    var isQuiz = $btn.is('[data-delete-quiz]');
+                    if (!window.confirm('Delete ' + (isQuiz ? 'quiz' : 'content') + ' "' + $btn.attr('data-title') + '"?')) {
+                        return;
+                    }
+                    var $box = $btn.closest('[data-module]');
+                    $btn.prop('disabled', true);
+                    $.ajax({
+                        url: (isQuiz ? 'api/quizzes?id=' : 'api/contents?id=')
+                                + encodeURIComponent($btn.attr(isQuiz ? 'data-delete-quiz' : 'data-delete-content')),
+                        method: 'DELETE'
+                    }).done(function () {
+                        loadExtras($box, {id: $box.attr('data-module'), canEdit: true});
+                    }).fail(function (xhr) {
+                        $btn.prop('disabled', false);
+                        moduleMessage(LMS.errorMessage(xhr));
+                    });
+                });
+
+                // One module card. Titles go in with .text(); descriptions are server-sanitized HTML.
+                function moduleCard(m) {
+                    var $body = $('<div>').addClass('mt-3 text-gray-800 lms-richtext');
+                    $body[0].innerHTML = m.description || '<p class="text-gray-500">No description yet.</p>';
+
+                    var $card = $('<div>').addClass('p-5 bg-white border border-gray-200 rounded-lg shadow-sm')
+                            .append($('<h3>').addClass('text-lg font-semibold text-gray-900').text(m.position + '. ' + m.title))
+                            .append($body)
+                            .append(extrasSection(m));
+                    if (m.canEdit) {
+                        $card.append($('<div>').addClass('flex gap-4 mt-4 text-sm font-medium')
+                                .append($('<a>').addClass('text-blue-700 hover:underline')
+                                        .attr('href', 'module-form.html?id=' + encodeURIComponent(m.id)).text('Edit'))
+                                .append($('<button>').attr('type', 'button').addClass('text-red-600 hover:underline')
+                                        .attr('data-delete-module', m.id).attr('data-title', m.title).text('Delete')));
+                    }
+                    return $card;
+                }
+
+                function loadModules(courseId, canEdit) {
+                    $('#add-module').toggleClass('hidden', !canEdit)
+                            .attr('href', 'module-form.html?courseId=' + encodeURIComponent(courseId));
+                    $.ajax({url: 'api/modules?courseId=' + encodeURIComponent(courseId), dataType: 'json'})
+                        .done(function (list) {
+                            var $list = $('#module-list').empty();
+                            $.each(list, function (_, m) {
+                                $list.append(moduleCard(m));
+                            });
+                            $('#no-modules').toggleClass('hidden', list.length > 0);
+                            $('#modules').removeClass('hidden');
+                        })
+                        .fail(function (xhr) {
+                            moduleMessage(LMS.errorMessage(xhr, 'Could not load the modules.'));
+                            $('#modules').removeClass('hidden');
+                        });
+                }
+
+                $('#module-list').on('click', '[data-delete-module]', function () {
+                    var $btn = $(this);
+                    if (!window.confirm('Delete module "' + $btn.attr('data-title') + '"?')) {
+                        return;
+                    }
+                    $btn.prop('disabled', true);
+                    $.ajax({url: 'api/modules?id=' + encodeURIComponent($btn.attr('data-delete-module')), method: 'DELETE'})
+                        .done(function () {
+                            loadModules(id, true);
+                        })
+                        .fail(function (xhr) {
+                            $btn.prop('disabled', false);
+                            moduleMessage(LMS.errorMessage(xhr));
+                        });
+                });
+
+                var id = LMS.param('id');
+                if (!id) {
+                    showMessage('No course selected.');
+                    return;
+                }
+
+                LMS.init().done(function (me) {
+                    $.ajax({url: 'api/courses?id=' + encodeURIComponent(id), dataType: 'json'})
+                        .done(function (c) {
+                            document.title = c.title;
+                            $('#course-title').text(c.title);
+                            $('#course-badges').append(badge(c.status.charAt(0) + c.status.slice(1).toLowerCase(),
+                                    STATUS_STYLE[c.status] || STATUS_STYLE.DRAFT));
+                            if (LMS.canManage(me)) {
+                                $('#course-badges').append(c.published ? badge('Published', 'bg-blue-100 text-blue-800')
+                                                                       : badge('Unpublished', 'bg-gray-100 text-gray-500'));
+                            }
+                            $('#course-teacher').text('Taught by ' + c.teacherName);
+                            if (c.canEdit) {
+                                $('#edit-link').attr('href', 'course-form.html?id=' + encodeURIComponent(c.id)).removeClass('hidden');
+                            }
+                            // Native innerHTML does not run scripts; the HTML is server-sanitized anyway.
+                            $('#course-description')[0].innerHTML = c.description ||
+                                    '<p class="text-gray-500">No description yet.</p>';
+                            $('#course').removeClass('hidden');
+                            loadModules(c.id, c.canEdit);
+                        })
+                        .fail(function (xhr) {
+                            showMessage(LMS.errorMessage(xhr, 'Could not load the course.'));
+                        });
+                });
+            });
+        </script>
+    </body>
+</html>

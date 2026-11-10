@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Courses</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <!-- User menu, sidebar items and role are filled in by LMS.init() (assets/js/lms-session.js) -->
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Courses</h1>
+                        <p id="subtitle" class="text-sm text-gray-500">Loading courses...</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div data-lms-notifications class="relative"></div>
+                        <a id="new-course" href="course-form.html"
+                           class="hidden text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5">
+                            New course
+                        </a>
+                    </div>
+                </div>
+
+                <p id="message" class="hidden mb-4 text-sm text-red-600" role="alert"></p>
+                <div id="course-list" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script src="assets/js/components/lms-course-card.js"></script>
+        <script src="assets/js/components/lms-notifications.js"></script>
+        <script>
+            $(function () {
+                var $list = $('#course-list');
+                var $message = $('#message');
+                var me = null;
+
+                function showMessage(text) {
+                    $message.text(text).removeClass('hidden');
+                }
+
+                function card(c) {
+                    return $.lmsCourseCard(c, {showPublished: LMS.canManage(me), showProgress: !LMS.canManage(me)});
+                }
+                function loadProgress() {
+                    if (LMS.canManage(me)) {
+                        return;
+                    }
+                    $.ajax({url: 'api/course-progress', dataType: 'json'}).done(function (list) {
+                        $.lmsCourseCard.fillProgress($list, list);
+                    }); // progress is a nicety: if it fails the cards simply have no bar
+                }
+                function load() {
+                    $.ajax({url: 'api/courses', dataType: 'json'})
+                        .done(function (courses) {
+                            $list.empty();
+                            $.each(courses, function (_, c) {
+                                $list.append(card(c));
+                            });
+                            $('#subtitle').text(courses.length === 0 ? 'No courses yet.'
+                                    : courses.length + (courses.length === 1 ? ' course' : ' courses'));
+                            loadProgress();
+                        })
+                        .fail(function (xhr) {
+                            $('#subtitle').text('');
+                            showMessage(LMS.errorMessage(xhr, 'Could not load the courses.'));
+                        });
+                }
+
+                $list.on('click', '[data-delete]', function () {
+                    var $btn = $(this);
+                    if (!window.confirm('Delete "' + $btn.attr('data-title') + '"? It moves to the recycle bin.')) {
+                        return;
+                    }
+                    $btn.prop('disabled', true);
+                    $.ajax({url: 'api/courses?id=' + encodeURIComponent($btn.attr('data-delete')), method: 'DELETE'})
+                        .done(load)
+                        .fail(function (xhr) {
+                            $btn.prop('disabled', false);
+                            showMessage(LMS.errorMessage(xhr));
+                        });
+                });
+
+                LMS.init().done(function (user) {
+                    me = user;
+                    $('#new-course').toggleClass('hidden', !LMS.canManage(me));
+                    load();
+                }).fail(function (xhr) {
+                    if (xhr.status !== 401) {
+                        $('#subtitle').text('');
+                        showMessage('Could not load your account details. Please refresh.');
+                    }
+                });
+            });
+        </script>
+    </body>
+</html>
