@@ -23,6 +23,7 @@ window.LMS = (function ($) {
         {section: 'Administration', roles: ['ADMIN']},
         {label: 'Users', href: '#', icon: 'users', roles: ['ADMIN']},
         {label: 'Roles', href: '#', icon: 'shield-check', roles: ['ADMIN']},
+        {label: 'Audit logs', href: 'audit-logs.html', icon: 'scroll-text', roles: ['ADMIN']},
         {label: 'Recycle bin', href: '#', icon: 'trash-2', roles: ['ADMIN']}
     ];
 

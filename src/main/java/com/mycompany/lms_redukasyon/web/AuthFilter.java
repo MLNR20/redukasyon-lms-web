@@ -15,7 +15,7 @@ import javax.servlet.http.HttpSession;
  * Pages that need a signed-in user. Add more URL patterns here as pages are added.
  * Anyone without a session is sent to the login page.
  */
-@WebFilter(urlPatterns = {"/dashboard.html", "/courses.html", "/course.html", "/course-form.html", "/module-form.html", "/content-form.html", "/quiz.html", "/quiz-form.html", "/notifications.html"})
+@WebFilter(urlPatterns = {"/dashboard.html", "/courses.html", "/course.html", "/course-form.html", "/module-form.html", "/content-form.html", "/quiz.html", "/quiz-form.html", "/notifications.html", "/audit-logs.html"})
 public class AuthFilter implements Filter {
 
     @Override

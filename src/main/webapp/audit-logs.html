@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Audit logs</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold text-gray-900">Audit logs</h1>
+                    <p class="text-sm text-gray-500">Who changed what, and from where. Newest first. Read-only: entries cannot be edited or deleted.</p>
+                </div>
+
+                <p id="message" class="hidden mb-4 text-sm text-red-600" role="alert"></p>
+
+                <form id="filters" class="flex flex-wrap items-end gap-3 mb-4">
+                    <div>
+                        <label for="f-username" class="block mb-1 text-sm font-medium text-gray-700">User</label>
+                        <input id="f-username" type="text" maxlength="100" placeholder="username contains..."
+                               class="px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg">
+                    </div>
+                    <div>
+                        <label for="f-method" class="block mb-1 text-sm font-medium text-gray-700">Method</label>
+                        <select id="f-method" class="px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg">
+                            <option value="">All</option>
+                            <option>POST</option>
+                            <option>PUT</option>
+                            <option>PATCH</option>
+                            <option>DELETE</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="f-limit" class="block mb-1 text-sm font-medium text-gray-700">Show latest</label>
+                        <select id="f-limit" class="px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg">
+                            <option>100</option>
+                            <option selected>200</option>
+                            <option>500</option>
+                            <option>1000</option>
+                        </select>
+                    </div>
+                    <label class="flex items-center gap-2 pb-2 text-sm text-gray-700">
+                        <input id="f-failed" type="checkbox" class="rounded border-gray-300"> Failures only
+                    </label>
+                    <button type="submit"
+                            class="px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800">Apply</button>
+                    <button id="refresh" type="button"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100">Refresh</button>
+                </form>
+
+                <!-- Reusable data table: assets/js/components/lms-datatable.js -->
+                <div id="audit-table"></div>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script src="assets/js/components/lms-datatable.js"></script>
+        <script>
+            $(function () {
+                var $message = $('#message');
+                var $table = $('#audit-table');
+
+                function showError(xhr) {
+                    $message.text(LMS.errorMessage(xhr)).removeClass('hidden');
+                }
+
+                function statusBadge(code) {
+                    var style = code >= 500 ? 'bg-red-100 text-red-800'
+                              : code >= 400 ? 'bg-yellow-100 text-yellow-800'
+                              : 'bg-green-100 text-green-800';
+                    return $('<span>').addClass('px-2 py-0.5 text-xs font-medium rounded-full ' + style).text(code);
+                }
+
+                function load() {
+                    $message.addClass('hidden');
+                    var params = {limit: $('#f-limit').val()};
+                    if ($.trim($('#f-username').val())) { params.username = $.trim($('#f-username').val()); }
+                    if ($('#f-method').val()) { params.method = $('#f-method').val(); }
+                    if ($('#f-failed').is(':checked')) { params.failed = true; }
+                    return $.getJSON('api/audit-logs', params)
+                        .done(function (json) { $table.lmsDataTable('setData', json.auditLogs); })
+                        .fail(showError);
+                }
+
+                $table.lmsDataTable({
+                    ariaLabel: 'Audit logs',
+                    emptyText: 'No audit entries yet.',
+                    pageSize: 25,
+                    data: [],
+                    columns: [
+                        {key: 'dateCreated', title: 'When', sortable: true, type: 'date',
+                         render: function (iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString(); }},
+                        {key: 'username', title: 'User', sortable: true,
+                         render: function (name, a) { return name ? name + (a.role ? ' (' + a.role.toLowerCase() + ')' : '') : 'anonymous'; },
+                         searchText: function (a) { return (a.username || 'anonymous') + ' ' + (a.role || ''); }},
+                        {key: 'method', title: 'Method', sortable: true},
+                        {key: 'path', title: 'Path', sortable: true, className: 'min-w-[10rem]',
+                         render: function (path, a) {
+                             return path + (a.resourceId ? '  #' + a.resourceId : '');
+                         }},
+                        {key: 'status', title: 'Status', sortable: true, type: 'number',
+                         render: function (code) { return statusBadge(code); }},
+                        {key: 'durationMs', title: 'ms', sortable: true, type: 'number', className: 'text-right'},
+                        {key: 'ip', title: 'IP address', sortable: true}
+                    ]
+                });
+
+                $('#filters').on('submit', function (e) { e.preventDefault(); load(); });
+                $('#refresh').on('click', load);
+
+                LMS.init().done(function (me) {
+                    if (!LMS.isAdmin(me)) {
+                        window.location.href = 'dashboard.html'; // the API refuses non-admins anyway
+                        return;
+                    }
+                    load();
+                }).fail(function (xhr) {
+                    if (xhr.status !== 401) { showError(xhr); }
+                });
+            });
+        </script>
+    </body>
+</html>
