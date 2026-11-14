@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Roles and permissions</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Roles and permissions</h1>
+                        <p class="text-sm text-gray-500">A role is a set of permissions. Change what a role may do here; people in it are affected on their next click. Assign people to roles on the <a href="users.html" class="font-medium text-blue-700 hover:underline">Users</a> page.</p>
+                    </div>
+                    <button id="new-role" type="button"
+                            class="hidden px-5 py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300">
+                        New role
+                    </button>
+                </div>
+
+                <p id="message" class="hidden mb-4 text-sm" role="alert"></p>
+
+                <!-- Reusable data table: assets/js/components/lms-datatable.js -->
+                <div id="roles-table"></div>
+
+                <!-- Editor: shown for a new role or when "Edit" is clicked -->
+                <section id="editor" class="hidden mt-6 p-6 bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="editor-title">
+                    <h2 id="editor-title" class="mb-4 text-lg font-semibold text-gray-900">New role</h2>
+                    <form id="role-form" class="space-y-5" novalidate>
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <div>
+                                <label for="role-name" class="block mb-2 text-sm font-medium text-gray-900">Name</label>
+                                <input type="text" id="role-name" maxlength="50" autocomplete="off"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 disabled:opacity-60">
+                                <p id="name-hint" class="mt-1 text-xs text-gray-500">Letters, digits and underscores, e.g. TEACHING_ASSISTANT.</p>
+                            </div>
+                            <div>
+                                <label for="role-description" class="block mb-2 text-sm font-medium text-gray-900">Description</label>
+                                <input type="text" id="role-description" maxlength="255"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="inline-flex items-center gap-2 text-sm font-medium text-gray-900">
+                                <input type="checkbox" id="role-selfreg" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500">
+                                Available at registration
+                            </label>
+                            <p class="mt-1 text-xs text-gray-500">When on, people can pick this role for themselves when they sign up. Such a role cannot hold privileged permissions.</p>
+                        </div>
+
+                        <fieldset>
+                            <legend class="mb-2 text-sm font-medium text-gray-900">Permissions</legend>
+                            <p id="locked-note" class="hidden mb-3 text-xs text-amber-700">The ADMIN role always holds every permission, so it cannot be changed. This keeps an admin from locking everyone out.</p>
+                            <div id="permission-groups" class="space-y-4"></div>
+                        </fieldset>
+
+                        <p id="form-error" class="hidden text-sm text-red-600" role="alert"></p>
+
+                        <div class="flex flex-wrap items-center gap-4">
+                            <button type="submit" id="save"
+                                    class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 disabled:opacity-60">
+                                Save role
+                            </button>
+                            <button type="button" id="cancel" class="text-sm font-medium text-gray-600 hover:underline">Cancel</button>
+                        </div>
+                    </form>
+                </section>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script src="assets/js/components/lms-datatable.js"></script>
+        <script>
+            $(function () {
+                var $message = $('#message');
+                var $table = $('#roles-table');
+                var $editor = $('#editor');
+                var $form = $('#role-form');
+                var $error = $('#form-error');
+                var $save = $('#save');
+                var catalogue = [];   // [{code, group, description, privileged}]
+                var canManage = false;
+                var editingId = null; // null = creating
+                var editingRole = null;
+
+                function say(text, ok) {
+                    $message.text(text).removeClass('hidden text-red-600 text-green-700').addClass(ok ? 'text-green-700' : 'text-red-600');
+                }
+                function showFormError(text) {
+                    $error.text(text).removeClass('hidden');
+                }
+                function pill(text, style) {
+                    return $('<span>').addClass('px-2 py-0.5 text-xs font-medium rounded-full ' + style).text(text);
+                }
+
+                // ------------------------------------------------------------ table
+
+                function load() {
+                    return $.getJSON('api/roles').done(function (json) {
+                        catalogue = json.permissions;
+                        canManage = json.canManage;
+                        $('#new-role').toggleClass('hidden', !canManage);
+                        $table.lmsDataTable('setData', json.roles);
+                    }).fail(function (xhr) { say(LMS.errorMessage(xhr, 'Could not load the roles.')); });
+                }
+
+                $table.lmsDataTable({
+                    ariaLabel: 'Roles',
+                    emptyText: 'No roles.',
+                    pageSize: 10,
+                    data: [],
+                    columns: [
+                        {key: 'name', title: 'Role', sortable: true, render: function (name, r) {
+                            var $c = $('<div>').append($('<span>').addClass('font-medium text-gray-900').text(name));
+                            if (r.system) { $c.append(' ').append(pill('Built-in', 'bg-gray-100 text-gray-600')); }
+                            return $c;
+                        }},
+                        {key: 'description', title: 'Description', render: function (d) { return d || ''; }},
+                        {key: 'userCount', title: 'People', sortable: true, type: 'number', className: 'text-right'},
+                        {key: 'selfRegistrable', title: 'At registration', sortable: true, type: 'boolean', render: function (v) {
+                            return v ? pill('Yes', 'bg-green-100 text-green-800') : pill('No', 'bg-gray-100 text-gray-500');
+                        }},
+                        {key: 'permissions', title: 'Permissions', render: function (p, r) {
+                            return r.locked ? 'All (' + catalogue.length + ')' : p.length + ' of ' + catalogue.length;
+                        }, searchText: function (r) { return r.permissions.join(' '); }},
+                        {title: 'Actions', render: function (_, r) {
+                            var $a = $('<div>').addClass('flex gap-3 text-sm font-medium');
+                            $a.append($('<button>').attr('type', 'button').addClass('text-blue-700 hover:underline')
+                                    .text(canManage ? 'Edit' : 'View').on('click', function () { openEditor(r); }));
+                            if (canManage && !r.system) {
+                                $a.append($('<button>').attr('type', 'button').addClass('text-red-600 hover:underline')
+                                        .text('Delete').on('click', function () { remove(r); }));
+                            }
+                            return $a;
+                        }}
+                    ]
+                });
+
+                // ------------------------------------------------------------ editor
+
+                // Privileged permissions and "available at registration" exclude each other. The server enforces it too.
+                function syncRules() {
+                    if (!canManage || (editingRole && editingRole.locked)) {
+                        return; // read-only view, or the locked ADMIN role: everything stays as rendered
+                    }
+                    var anyPrivileged = $('#permission-groups input[data-privileged="true"]:checked').length > 0;
+                    var selfReg = $('#role-selfreg').is(':checked');
+                    // Cannot turn registration on while a privileged permission is ticked, nor tick one while it is on.
+                    $('#role-selfreg').prop('disabled', anyPrivileged && !selfReg);
+                    $('#permission-groups input[data-privileged="true"]').each(function () {
+                        $(this).prop('disabled', selfReg && !$(this).is(':checked'));
+                    });
+                }
+
+                function renderPermissions(role) {
+                    var $groups = $('#permission-groups').empty();
+                    var groups = {};
+                    var order = [];
+                    $.each(catalogue, function (_, p) {
+                        if (!groups[p.group]) { groups[p.group] = []; order.push(p.group); }
+                        groups[p.group].push(p);
+                    });
+                    var disabled = !canManage || (role && role.locked);
+                    $.each(order, function (_, g) {
+                        var $set = $('<div>').append($('<p>').addClass('mb-1 text-xs font-semibold tracking-wide text-gray-400 uppercase').text(g));
+                        $.each(groups[g], function (_, p) {
+                            var checked = role ? (role.locked || $.inArray(p.code, role.permissions) >= 0) : false;
+                            var $box = $('<input>').attr({type: 'checkbox', value: p.code, 'data-privileged': String(p.privileged)})
+                                    .addClass('w-4 h-4 mt-0.5 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500')
+                                    .prop('checked', checked).prop('disabled', disabled);
+                            var $label = $('<label>').addClass('flex items-start gap-2 py-1 text-sm text-gray-900')
+                                    .append($box)
+                                    .append($('<span>')
+                                        .append($('<span>').addClass('font-medium').text(p.code))
+                                        .append(p.privileged ? $('<span>').append(' ').append(pill('Privileged', 'bg-amber-100 text-amber-800')) : '')
+                                        .append($('<span>').addClass('block text-xs text-gray-500').text(p.description)));
+                            $set.append($label);
+                        });
+                        $groups.append($set);
+                    });
+                }
+
+                function openEditor(role) {
+                    editingRole = role || null;
+                    editingId = role ? role.id : null;
+                    $error.addClass('hidden');
+                    $('#editor-title').text(role ? (canManage ? 'Edit role: ' : 'Role: ') + role.name : 'New role');
+                    $('#role-name').val(role ? role.name : '').prop('disabled', !canManage || (role && role.system));
+                    $('#name-hint').toggleClass('hidden', !!(role && role.system));
+                    $('#role-description').val(role ? role.description : '').prop('disabled', !canManage);
+                    $('#role-selfreg').prop('checked', role ? role.selfRegistrable : false)
+                            .prop('disabled', !canManage || (role && role.locked));
+                    $('#locked-note').toggleClass('hidden', !(role && role.locked));
+                    renderPermissions(role);
+                    $save.toggleClass('hidden', !canManage);
+                    $editor.removeClass('hidden');
+                    syncRules();
+                    $editor[0].scrollIntoView({behavior: 'smooth', block: 'start'});
+                }
+
+                function closeEditor() {
+                    $editor.addClass('hidden');
+                    editingRole = null;
+                    editingId = null;
+                }
+
+                $('#new-role').on('click', function () { openEditor(null); });
+                $('#cancel').on('click', closeEditor);
+                $('#role-selfreg').on('change', syncRules);
+                $('#permission-groups').on('change', 'input', syncRules);
+
+                $form.on('submit', function (e) {
+                    e.preventDefault();
+                    $error.addClass('hidden');
+                    var perms = $('#permission-groups input:checked').map(function () { return this.value; }).get();
+                    $save.prop('disabled', true);
+                    $.ajax({
+                        url: 'api/roles', method: 'POST', dataType: 'json', traditional: true,
+                        data: {
+                            id: editingId || '',
+                            name: $('#role-name').val(),
+                            description: $('#role-description').val(),
+                            selfRegistrable: $('#role-selfreg').is(':checked'),
+                            permission: perms
+                        }
+                    }).done(function (saved) {
+                        closeEditor();
+                        say('Saved the role ' + saved.name + '.', true);
+                        load();
+                    }).fail(function (xhr) {
+                        showFormError(LMS.errorMessage(xhr));
+                    }).always(function () { $save.prop('disabled', false); });
+                });
+
+                function remove(role) {
+                    if (!window.confirm('Delete the role ' + role.name + '? This cannot be undone from here.')) { return; }
+                    $.ajax({url: 'api/roles?id=' + encodeURIComponent(role.id), method: 'DELETE', dataType: 'json'})
+                        .done(function () { closeEditor(); say('Deleted the role ' + role.name + '.', true); load(); })
+                        .fail(function (xhr) { say(LMS.errorMessage(xhr)); });
+                }
+
+                LMS.init().done(function (me) {
+                    if (!LMS.can(me, 'ROLE_VIEW')) {
+                        window.location.href = 'dashboard.html'; // the API refuses them anyway
+                        return;
+                    }
+                    load();
+                }).fail(function (xhr) {
+                    if (xhr.status !== 401) { say(LMS.errorMessage(xhr)); }
+                });
+            });
+        </script>
+    </body>
+</html>

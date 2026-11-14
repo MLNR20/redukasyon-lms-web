@@ -9,5 +9,7 @@ public enum NotificationType {
     /** Something about a user account (e.g. a new registration). */
     USER,
     /** Platform / administrative messages. */
-    SYSTEM
+    SYSTEM,
+    /** An award was earned or granted. */
+    AWARD
 }

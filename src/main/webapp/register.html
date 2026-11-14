@@ -51,14 +51,32 @@
                                class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
                     </div>
 
-                    <div>
-                        <label for="userType"class="block mb-2 text-sm font-medium text-gray-900">I am a</label>
-                        <select id="userType" name="userType" required
-                                class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
-                            <option value="STUDENT" selected>Student</option>
-                            <option value="TEACHER">Teacher</option>
-                        </select>
-                    </div>
+                    <fieldset>
+                        <legend class="block mb-2 text-sm font-medium text-gray-900">How will you use LMS Redukasyon?</legend>
+                        <!-- Two radio cards. They post userType=STUDENT or TEACHER; the server re-checks the role is allowed. -->
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <label class="relative block cursor-pointer">
+                                <input type="radio" name="userType" value="STUDENT" class="sr-only peer" checked>
+                                <span class="flex items-start gap-3 p-4 bg-white border-2 border-gray-200 rounded-lg peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-focus-visible:ring-4 peer-focus-visible:ring-blue-200 hover:border-gray-300">
+                                    <svg class="w-6 h-6 mt-0.5 text-blue-700 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                                    <span>
+                                        <span class="block text-sm font-semibold text-gray-900">I'm a student</span>
+                                        <span class="block mt-0.5 text-xs text-gray-500">Join courses, take quizzes and earn awards.</span>
+                                    </span>
+                                </span>
+                            </label>
+                            <label class="relative block cursor-pointer">
+                                <input type="radio" name="userType" value="TEACHER" class="sr-only peer">
+                                <span class="flex items-start gap-3 p-4 bg-white border-2 border-gray-200 rounded-lg peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-focus-visible:ring-4 peer-focus-visible:ring-blue-200 hover:border-gray-300">
+                                    <svg class="w-6 h-6 mt-0.5 text-blue-700 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>
+                                    <span>
+                                        <span class="block text-sm font-semibold text-gray-900">I'm an educator</span>
+                                        <span class="block mt-0.5 text-xs text-gray-500">Create courses, build quizzes and teach.</span>
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+                    </fieldset>
 
                     <div class="grid gap-5 sm:grid-cols-2">
                         <div>
@@ -101,6 +119,12 @@
                     $error.text(message).removeClass('hidden');
                 }
 
+                // Open with the choice the visitor made before, e.g. register.html?as=educator from a landing page.
+                var preset = (new URLSearchParams(window.location.search).get('as') || '').toLowerCase();
+                if (preset === 'educator' || preset === 'teacher') {
+                    $('input[name=userType][value=TEACHER]').prop('checked', true);
+                }
+
                 // Show an error sent back by the server (RegisterServlet redirects with ?error=...).
                 var serverError = new URLSearchParams(window.location.search).get('error');
                 if (serverError) {
@@ -110,7 +134,9 @@
                 $('#register-form').on('submit', function (e) {
                     var $f = $(this);
                     var message = '';
-                    if (!$.trim($f.find('[name=firstName]').val()) ||
+                    if (!$f.find('[name=userType]:checked').length) {
+                        message = 'Please choose whether you are a student or an educator.';
+                    } else if (!$.trim($f.find('[name=firstName]').val()) ||
                         !$.trim($f.find('[name=lastName]').val()) ||
                         !$.trim($f.find('[name=username]').val())) {
                         message = 'Please fill in your name and username.';

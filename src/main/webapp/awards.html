@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Awards</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Awards</h1>
+                        <p id="subtitle" class="text-sm text-gray-500">Loading awards...</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div data-lms-notifications class="relative"></div>
+                        <button id="new-award" type="button"
+                                class="hidden px-5 py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300">
+                            New award
+                        </button>
+                    </div>
+                </div>
+
+                <p id="message" class="hidden mb-4 text-sm" role="alert"></p>
+
+                <div id="award-grid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
+
+                <!-- Create / edit an award (people with AWARD_MANAGE) -->
+                <section id="editor" class="hidden mt-6 p-6 bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="editor-title">
+                    <h2 id="editor-title" class="mb-4 text-lg font-semibold text-gray-900">New award</h2>
+                    <form id="award-form" class="space-y-5" novalidate>
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <div>
+                                <label for="a-name" class="block mb-2 text-sm font-medium text-gray-900">Name</label>
+                                <input type="text" id="a-name" maxlength="100"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            </div>
+                            <div>
+                                <label for="a-icon" class="block mb-2 text-sm font-medium text-gray-900">Icon</label>
+                                <input type="text" id="a-icon" maxlength="40" value="award" placeholder="award"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                                <p class="mt-1 text-xs text-gray-500">A <a href="https://lucide.dev/icons" target="_blank" rel="noopener" class="text-blue-700 hover:underline">Lucide</a> icon name, such as trophy, star or rocket.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="a-description" class="block mb-2 text-sm font-medium text-gray-900">Description</label>
+                            <input type="text" id="a-description" maxlength="255"
+                                   class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                        </div>
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <div>
+                                <label for="a-criteria" class="block mb-2 text-sm font-medium text-gray-900">Earned by</label>
+                                <select id="a-criteria"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"></select>
+                            </div>
+                            <div id="threshold-row">
+                                <label for="a-threshold" class="block mb-2 text-sm font-medium text-gray-900">How many are needed</label>
+                                <input type="number" id="a-threshold" min="1" max="1000000" value="1"
+                                       class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                            </div>
+                        </div>
+                        <p id="editor-error" class="hidden text-sm text-red-600" role="alert"></p>
+                        <div class="flex items-center gap-4">
+                            <button type="submit" id="save"
+                                    class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 disabled:opacity-60">Save award</button>
+                            <button type="button" id="cancel" class="text-sm font-medium text-gray-600 hover:underline">Cancel</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Give a manual award to someone (people with AWARD_GRANT) -->
+                <section id="grant" class="hidden mt-6 p-6 bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="grant-title">
+                    <h2 id="grant-title" class="mb-1 text-lg font-semibold text-gray-900">Give an award</h2>
+                    <p class="mb-4 text-sm text-gray-500">Single someone out for great work. They get a notification straight away.</p>
+                    <form id="grant-form" class="space-y-5" novalidate>
+                        <div class="grid gap-5 sm:grid-cols-2">
+                            <div>
+                                <label for="g-award" class="block mb-2 text-sm font-medium text-gray-900">Award</label>
+                                <select id="g-award"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"></select>
+                            </div>
+                            <div>
+                                <label for="g-user" class="block mb-2 text-sm font-medium text-gray-900">Who</label>
+                                <select id="g-user"
+                                        class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5"></select>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="g-note" class="block mb-2 text-sm font-medium text-gray-900">Note <span class="font-normal text-gray-500">(optional)</span></label>
+                            <input type="text" id="g-note" maxlength="255" placeholder="Why they earned it"
+                                   class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                        </div>
+                        <p id="grant-error" class="hidden text-sm text-red-600" role="alert"></p>
+                        <button type="submit" id="grant-save"
+                                class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 disabled:opacity-60">Give award</button>
+                    </form>
+                </section>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script src="assets/js/components/lms-notifications.js"></script>
+        <script>
+            $(function () {
+                var $grid = $('#award-grid');
+                var $message = $('#message');
+                var $editor = $('#editor');
+                var state = {awards: [], canManage: false, canGrant: false, criteria: [], recipients: []};
+                var editingId = null;
+
+                function say(text, ok) {
+                    $message.text(text).removeClass('hidden text-red-600 text-green-700').addClass(ok ? 'text-green-700' : 'text-red-600');
+                }
+                function icons() {
+                    if (window.lucide) { window.lucide.createIcons(); }
+                }
+
+                // ------------------------------------------------------------ cards
+
+                function card(a) {
+                    var earned = a.earned;
+                    var $icon = $('<span>').addClass('flex items-center justify-center w-14 h-14 rounded-full shrink-0 '
+                            + (earned ? 'text-amber-700 bg-amber-100' : 'text-gray-400 bg-gray-100'))
+                            .append($('<i>').attr('data-lucide', earned ? a.icon : (a.icon || 'award')).addClass('w-7 h-7'));
+
+                    var $info = $('<div>').addClass('min-w-0 flex-1')
+                            .append($('<h2>').addClass('text-base font-semibold ' + (earned ? 'text-gray-900' : 'text-gray-600')).text(a.name))
+                            .append($('<p>').addClass('mt-0.5 text-sm text-gray-500').text(a.description || ''));
+
+                    var $status = $('<div>').addClass('mt-3');
+                    if (earned) {
+                        var by = a.awardedBy ? ' · from ' + a.awardedBy : '';
+                        $status.append($('<span>').addClass('inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-green-800 bg-green-100 rounded-full')
+                                .text('Earned ' + new Date(a.dateAwarded).toLocaleDateString() + by));
+                        if (a.note) { $status.append($('<p>').addClass('mt-2 text-xs italic text-gray-500').text('"' + a.note + '"')); }
+                    } else if (a.manual) {
+                        $status.append($('<span>').addClass('px-2 py-0.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-full').text('Granted by a teacher'));
+                    } else {
+                        var pct = a.threshold > 0 ? Math.round(100 * a.current / a.threshold) : 0;
+                        $status.append($('<div>').addClass('flex justify-between mb-1 text-xs text-gray-500')
+                                        .append($('<span>').text(a.criteriaLabel))
+                                        .append($('<span>').addClass('font-medium text-gray-700').text(a.current + ' / ' + a.threshold)))
+                               .append($('<div>').addClass('w-full h-2 overflow-hidden bg-gray-200 rounded-full')
+                                        .attr({role: 'progressbar', 'aria-label': a.name + ' progress', 'aria-valuemin': 0,
+                                               'aria-valuemax': a.threshold, 'aria-valuenow': a.current})
+                                        .append($('<div>').addClass('h-2 bg-blue-600 rounded-full').css('width', pct + '%')));
+                    }
+
+                    var $card = $('<div>').addClass('flex flex-col p-5 bg-white border rounded-lg shadow-sm '
+                                    + (earned ? 'border-amber-300' : 'border-gray-200'))
+                            .append($('<div>').addClass('flex items-start gap-4').append($icon).append($info))
+                            .append($status);
+
+                    if (state.canManage) {
+                        $card.append($('<div>').addClass('flex items-center justify-between gap-4 pt-3 mt-4 text-sm font-medium border-t border-gray-100')
+                                .append($('<span>').addClass('text-xs font-normal text-gray-500').text(a.earnedCount + (a.earnedCount === 1 ? ' person' : ' people') + ' earned this'))
+                                .append($('<span>').addClass('flex gap-4')
+                                    .append($('<button>').attr('type', 'button').addClass('text-blue-700 hover:underline').text('Edit').on('click', function () { openEditor(a); }))
+                                    .append($('<button>').attr('type', 'button').addClass('text-red-600 hover:underline').text('Retire').on('click', function () { retire(a); }))));
+                    }
+                    return $card;
+                }
+
+                function render() {
+                    $grid.empty();
+                    var earnedCount = 0;
+                    $.each(state.awards, function (_, a) {
+                        if (a.earned) { earnedCount++; }
+                        $grid.append(card(a));
+                    });
+                    $('#subtitle').text(state.awards.length === 0 ? 'No awards yet.'
+                            : 'You have earned ' + earnedCount + ' of ' + state.awards.length + ' awards.');
+                    icons();
+                    renderGrant();
+                }
+
+                function load() {
+                    return $.getJSON('api/awards').done(function (json) {
+                        state = json;
+                        $('#new-award').toggleClass('hidden', !state.canManage);
+                        render();
+                    }).fail(function (xhr) { say(LMS.errorMessage(xhr, 'Could not load the awards.')); });
+                }
+
+                // ------------------------------------------------------------ manage
+
+                function syncThreshold() {
+                    var manual = $('#a-criteria option:selected').attr('data-manual') === 'true';
+                    $('#threshold-row').toggleClass('hidden', manual);
+                }
+
+                function openEditor(a) {
+                    editingId = a ? a.id : null;
+                    $('#editor-error').addClass('hidden');
+                    $('#editor-title').text(a ? 'Edit award: ' + a.name : 'New award');
+                    var $c = $('#a-criteria').empty();
+                    $.each(state.criteria, function (_, c) {
+                        $c.append($('<option>').val(c.code).attr('data-manual', String(c.manual)).text(c.label));
+                    });
+                    $('#a-name').val(a ? a.name : '');
+                    $('#a-icon').val(a ? a.icon : 'award');
+                    $('#a-description').val(a ? a.description : '');
+                    $c.val(a ? a.criteria : 'MANUAL');
+                    $('#a-threshold').val(a && !a.manual ? a.threshold : 1);
+                    syncThreshold();
+                    $editor.removeClass('hidden');
+                    $editor[0].scrollIntoView({behavior: 'smooth', block: 'start'});
+                }
+
+                $('#new-award').on('click', function () { openEditor(null); });
+                $('#cancel').on('click', function () { $editor.addClass('hidden'); });
+                $('#a-criteria').on('change', syncThreshold);
+
+                $('#award-form').on('submit', function (e) {
+                    e.preventDefault();
+                    var $err = $('#editor-error').addClass('hidden');
+                    var $save = $('#save').prop('disabled', true);
+                    $.ajax({
+                        url: 'api/awards', method: 'POST', dataType: 'json',
+                        data: {
+                            id: editingId || '',
+                            name: $('#a-name').val(),
+                            icon: $('#a-icon').val(),
+                            description: $('#a-description').val(),
+                            criteria: $('#a-criteria').val(),
+                            threshold: $('#a-threshold').val()
+                        }
+                    }).done(function (saved) {
+                        $editor.addClass('hidden');
+                        say('Saved the award ' + saved.name + '.', true);
+                        load();
+                    }).fail(function (xhr) {
+                        $err.text(LMS.errorMessage(xhr)).removeClass('hidden');
+                    }).always(function () { $save.prop('disabled', false); });
+                });
+
+                function retire(a) {
+                    if (!window.confirm('Retire "' + a.name + '"? It disappears for everyone; nothing is lost.')) { return; }
+                    $.ajax({url: 'api/awards?id=' + encodeURIComponent(a.id), method: 'DELETE', dataType: 'json'})
+                        .done(function () { say('Retired the award ' + a.name + '.', true); load(); })
+                        .fail(function (xhr) { say(LMS.errorMessage(xhr)); });
+                }
+
+                // ------------------------------------------------------------ grant
+
+                function renderGrant() {
+                    if (!state.canGrant) { $('#grant').addClass('hidden'); return; }
+                    var $a = $('#g-award').empty();
+                    $.each(state.awards, function (_, a) {
+                        if (a.manual) { $a.append($('<option>').val(a.id).text(a.name)); }
+                    });
+                    var $u = $('#g-user').empty();
+                    $.each(state.recipients, function (_, r) {
+                        $u.append($('<option>').val(r.id).text(r.name + ' (@' + r.username + ')'));
+                    });
+                    var possible = $a.children().length > 0 && $u.children().length > 0;
+                    $('#grant-save').prop('disabled', !possible);
+                    $('#grant').removeClass('hidden');
+                }
+
+                $('#grant-form').on('submit', function (e) {
+                    e.preventDefault();
+                    var $err = $('#grant-error').addClass('hidden');
+                    var $btn = $('#grant-save').prop('disabled', true);
+                    $.ajax({
+                        url: 'api/awards?action=grant', method: 'POST', dataType: 'json',
+                        data: {awardId: $('#g-award').val(), userId: $('#g-user').val(), note: $('#g-note').val()}
+                    }).done(function () {
+                        var who = $('#g-user option:selected').text();
+                        say('Gave "' + $('#g-award option:selected').text() + '" to ' + who + '.', true);
+                        $('#g-note').val('');
+                    }).fail(function (xhr) {
+                        $err.text(LMS.errorMessage(xhr)).removeClass('hidden');
+                    }).always(function () { $btn.prop('disabled', false); });
+                });
+
+                LMS.init().done(load).fail(function (xhr) {
+                    if (xhr.status !== 401) { say(LMS.errorMessage(xhr)); }
+                });
+            });
+        </script>
+    </body>
+</html>

@@ -1,6 +1,9 @@
 package com.mycompany.lms_redukasyon.web;
 
 import com.mycompany.lms_redukasyon.models.Course;
+import com.mycompany.lms_redukasyon.models.Permission;
+import com.mycompany.lms_redukasyon.models.PermissionType;
+import com.mycompany.lms_redukasyon.models.Role;
 import com.mycompany.lms_redukasyon.models.User;
 import com.mycompany.lms_redukasyon.models.UserType;
 import com.mycompany.lms_redukasyon.repositories.UserRepository;
@@ -64,23 +67,49 @@ final class Auth {
         return UserType.ADMIN.name().equals(user.getRole().getName());
     }
 
-    /** Admins and teachers manage course content. */
+    /**
+     * Whether the user's role holds the permission. ADMIN always does: the built-in admin role cannot be
+     * edited, so an admin can never lock themselves out. Checked against the database on every request
+     * (the role and its permissions are loaded with the user), so changes apply immediately.
+     */
+    static boolean can(User user, PermissionType permission) {
+        return user != null && (isAdmin(user) || user.getRole().hasPermission(permission));
+    }
+
+    /** Everybody who may create courses (and so edit their own): teachers, admins and any role granted COURSE_CREATE. */
     static boolean isManager(User user) {
-        return isAdmin(user) || UserType.TEACHER.name().equals(user.getRole().getName());
+        return can(user, PermissionType.COURSE_CREATE);
     }
 
-    static boolean isTeacher(User user) {
-        return UserType.TEACHER.name().equals(user.getRole().getName());
-    }
-
-    /** Whether a user may see a course: admins all, everyone else published ones, owners their own. */
+    /** Whether a user may see a course: those who may see every course, everyone else published ones, owners their own. */
     static boolean canView(User user, Course course) {
-        return isAdmin(user) || course.isPublished() || course.isOwnedBy(user);
+        return can(user, PermissionType.COURSE_VIEW_ALL) || course.isPublished() || course.isOwnedBy(user);
     }
 
-    /** Whether a user may edit or delete a course: admins any, teachers only their own. */
+    /** Whether a user may edit or delete a course: those who manage any course, course creators only their own. */
     static boolean canEdit(User user, Course course) {
-        return isAdmin(user) || (isTeacher(user) && course.isOwnedBy(user));
+        return can(user, PermissionType.COURSE_MANAGE_ANY)
+                || (user.getRole().hasPermission(PermissionType.COURSE_CREATE) && course.isOwnedBy(user));
+    }
+
+    /**
+     * Whether {@code actor} may put someone into (or take someone out of) {@code role}: admins any role,
+     * everybody else only roles that hold no permission they do not hold themselves. Without this, a role
+     * that may assign roles could hand out more power than its own.
+     */
+    static boolean outranks(User actor, Role role) {
+        if (isAdmin(actor)) {
+            return true;
+        }
+        if (UserType.ADMIN.name().equals(role.getName())) {
+            return false;
+        }
+        for (Permission p : role.getPermissions()) {
+            if (!actor.getRole().hasPermissionCode(p.getCode())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

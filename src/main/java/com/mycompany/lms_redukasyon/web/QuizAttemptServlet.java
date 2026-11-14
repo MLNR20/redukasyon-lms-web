@@ -1,5 +1,6 @@
 package com.mycompany.lms_redukasyon.web;
 
+import com.mycompany.lms_redukasyon.models.Award;
 import com.mycompany.lms_redukasyon.models.Module;
 import com.mycompany.lms_redukasyon.models.Quiz;
 import com.mycompany.lms_redukasyon.models.QuizAttempt;
@@ -176,9 +177,18 @@ public class QuizAttemptServlet extends HttpServlet {
 
             int percent = max == 0 ? 0 : (int) Math.round(100.0 * score / max);
             boolean passed = percent >= quiz.getPassingScore();
+            StringBuilder newAwards = new StringBuilder("[");
             if (!preview) {
                 attempts.save(new QuizAttempt(quiz, user, score, max, passed));
+                // Hand out any automatic awards this attempt just unlocked (never fails the result).
+                boolean firstAward = true;
+                for (Award a : AwardService.evaluateQuietly(user)) {
+                    newAwards.append(firstAward ? "" : ",").append("{\"name\":").append(Json.quote(a.getName()))
+                             .append(",\"icon\":").append(Json.quote(a.getIcon())).append('}');
+                    firstAward = false;
+                }
             }
+            newAwards.append(']');
 
             StringBuilder sb = new StringBuilder("{");
             sb.append("\"score\":").append(score);
@@ -188,6 +198,7 @@ public class QuizAttemptServlet extends HttpServlet {
             sb.append(",\"passingScore\":").append(quiz.getPassingScore());
             sb.append(",\"preview\":").append(preview);
             sb.append(",\"review\":").append(review);
+            sb.append(",\"newAwards\":").append(newAwards);
             Api.json(resp, HttpServletResponse.SC_CREATED, sb.append('}').toString());
         } catch (RuntimeException e) {
             Api.serverError(LOG, resp, e);

@@ -30,11 +30,13 @@
                          items='[
                             {"label":"Dashboard","href":"dashboard.html","icon":"layout-dashboard"},
                             {"label":"Courses","href":"courses.html","icon":"book-open"},
+                            {"label":"Progress","href":"progression.html","icon":"trending-up"},
+                            {"label":"Awards","href":"awards.html","icon":"award"},
                             {"label":"Notifications","href":"notifications.html","icon":"bell"},
-                            {"label":"Students","href":"#","icon":"graduation-cap","roles":["ADMIN","TEACHER"]},
-                            {"section":"Administration","roles":["ADMIN"]},
-                            {"label":"Users","href":"#","icon":"users","roles":["ADMIN"]},
-                            {"label":"Roles","href":"#","icon":"shield-check","roles":["ADMIN"]},
+                            {"section":"Administration","permissions":["USER_VIEW","ROLE_VIEW","AUDIT_VIEW"]},
+                            {"label":"Users","href":"users.html","icon":"users","permissions":["USER_VIEW"]},
+                            {"label":"Roles & permissions","href":"roles.html","icon":"shield-check","permissions":["ROLE_VIEW"]},
+                            {"label":"Audit logs","href":"audit-logs.html","icon":"scroll-text","permissions":["AUDIT_VIEW"]},
                             {"label":"Recycle bin","href":"#","icon":"trash-2","roles":["ADMIN"]}
                          ]'></lms-sidebar>
 
@@ -78,9 +80,9 @@
                         $('#navbar')
                             .attr('user-name', me.firstName + ' ' + me.lastName)
                             .attr('user-email', role + ' · @' + me.username);
-                        $('#sidebar').attr('user-role', me.role);
+                        $('#sidebar').attr('user-permissions', JSON.stringify(me.permissions || [])).attr('user-role', me.role);
                         $('#welcome').text('Welcome back, ' + me.firstName + '. Here is an overview of your LMS.');
-                        if (me.stats) { // only sent for administrators
+                        if (me.stats) { // only sent to people who hold STATS_VIEW
                             $.each(me.stats, function (key, value) {
                                 $('[data-stat="' + key + '"]').lmsCard('set', {value: value});
                             });

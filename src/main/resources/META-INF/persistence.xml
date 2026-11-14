@@ -5,7 +5,11 @@
     <persistence-unit name="LMS_PU" transaction-type="RESOURCE_LOCAL">
         <provider>org.eclipse.persistence.jpa.PersistenceProvider</provider>
         <class>com.mycompany.lms_redukasyon.models.BaseEntity</class>
+        <class>com.mycompany.lms_redukasyon.models.Permission</class>
         <class>com.mycompany.lms_redukasyon.models.Role</class>
+        <class>com.mycompany.lms_redukasyon.models.Award</class>
+        <class>com.mycompany.lms_redukasyon.models.UserAward</class>
+        <class>com.mycompany.lms_redukasyon.models.CourseCover</class>
         <class>com.mycompany.lms_redukasyon.models.User</class>
         <class>com.mycompany.lms_redukasyon.models.RefreshToken</class>
         <class>com.mycompany.lms_redukasyon.models.PasswordResetToken</class>

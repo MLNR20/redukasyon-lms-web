@@ -2,11 +2,18 @@ package com.mycompany.lms_redukasyon.models;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
- * A role a {@link User} can hold (ADMIN, TEACHER, STUDENT, ...).
+ * A role a {@link User} can hold (ADMIN, TEACHER, STUDENT, or one an admin created).
  * The default roles are listed in {@link UserType} and are seeded at startup.
+ * What a role may do is its set of {@link Permission}s, changed on the Roles page.
  */
 @Entity
 @Table(name = "roles")
@@ -25,6 +32,20 @@ public class Role extends BaseEntity {
      */
     @Column(name = "self_registrable", nullable = false)
     private boolean selfRegistrable;
+
+    /**
+     * Built-in role (ADMIN, TEACHER, STUDENT): cannot be renamed or deleted. The explicit column
+     * definition has a default so the column can be added to a table that already has rows.
+     */
+    @Column(name = "system_role", nullable = false, columnDefinition = "BIT NOT NULL DEFAULT 0")
+    private boolean systemRole;
+
+    /** Loaded together with the role: every request checks permissions, so it is always needed. */
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "role_permissions",
+            joinColumns = @JoinColumn(name = "role_id"),
+            inverseJoinColumns = @JoinColumn(name = "permission_id"))
+    private Set<Permission> permissions = new HashSet<>();
 
     // No-arg constructor required by JPA
     public Role() {
@@ -58,6 +79,32 @@ public class Role extends BaseEntity {
 
     public void setSelfRegistrable(boolean selfRegistrable) {
         this.selfRegistrable = selfRegistrable;
+    }
+
+    public boolean isSystemRole() {
+        return systemRole;
+    }
+
+    public void setSystemRole(boolean systemRole) {
+        this.systemRole = systemRole;
+    }
+
+    public Set<Permission> getPermissions() {
+        return permissions;
+    }
+
+    /** True if this role holds the permission (by code, so copies loaded in different sessions still match). */
+    public boolean hasPermission(PermissionType type) {
+        return hasPermissionCode(type.name());
+    }
+
+    public boolean hasPermissionCode(String code) {
+        for (Permission p : permissions) {
+            if (p.getCode().equals(code)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.mycompany.lms_redukasyon.web;
 
 import com.mycompany.lms_redukasyon.JPAUtil;
+import com.mycompany.lms_redukasyon.models.PermissionType;
 import com.mycompany.lms_redukasyon.models.User;
 import com.mycompany.lms_redukasyon.repositories.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -45,11 +46,22 @@ public class MeServlet extends HttpServlet {
 
             String role = user.getRole().getName();
             StringBuilder json = new StringBuilder("{");
-            json.append("\"firstName\":").append(quote(user.getFirstName()));
+            json.append("\"id\":").append(user.getId());
+            json.append(",\"firstName\":").append(quote(user.getFirstName()));
             json.append(",\"lastName\":").append(quote(user.getLastName()));
             json.append(",\"username\":").append(quote(user.getUsername()));
             json.append(",\"role\":").append(quote(role));
-            if ("ADMIN".equals(role)) {
+            // The permission codes the pages use to decide what to show. The server still checks on every request.
+            json.append(",\"permissions\":[");
+            boolean firstPermission = true;
+            for (PermissionType p : PermissionType.values()) {
+                if (Auth.can(user, p)) {
+                    json.append(firstPermission ? "" : ",").append(quote(p.name()));
+                    firstPermission = false;
+                }
+            }
+            json.append(']');
+            if (Auth.can(user, PermissionType.STATS_VIEW)) {
                 json.append(",\"stats\":{\"students\":").append(countByRole("STUDENT"))
                     .append(",\"teachers\":").append(countByRole("TEACHER"))
                     .append(",\"admins\":").append(countByRole("ADMIN")).append('}');

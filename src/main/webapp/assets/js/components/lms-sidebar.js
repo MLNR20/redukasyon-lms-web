@@ -11,6 +11,9 @@
  *             icon is any Lucide icon name (lucide.dev/icons), e.g. layout-dashboard, users
  *   user-role Current user's role, e.g. "TEACHER". Entries with a "roles" list are
  *             hidden unless it contains this role. Entries without "roles" always show.
+ *   user-permissions  JSON array of the user's permission codes, e.g. ["ROLE_VIEW"]. An entry with a
+ *             "permissions" list shows if the user holds any of them. An entry with both "roles" and
+ *             "permissions" shows when either matches.
  *
  * Example:
  *   <lms-sidebar user-role="ADMIN" items='[
@@ -69,12 +72,22 @@
         return target === here;
     }
 
-    function allowed(item, role) {
-        if (!item || !Array.isArray(item.roles)) {
+    // An entry shows when it has no restriction, or the user matches one: the role is in "roles", or
+    // the user holds one of the codes in "permissions". (An entry with both shows for either.)
+    function allowed(item, role, permissions) {
+        if (!item) {
             return true;
         }
-        return !!role && item.roles.some(function (r) {
-            return String(r).toUpperCase() === role;
+        var hasRoles = Array.isArray(item.roles);
+        var hasPermissions = Array.isArray(item.permissions);
+        if (!hasRoles && !hasPermissions) {
+            return true;
+        }
+        if (hasRoles && !!role && item.roles.some(function (r) { return String(r).toUpperCase() === role; })) {
+            return true;
+        }
+        return hasPermissions && item.permissions.some(function (p) {
+            return permissions.indexOf(String(p).toUpperCase()) >= 0;
         });
     }
 
@@ -86,7 +99,7 @@
 
     class LmsSidebar extends HTMLElement {
         static get observedAttributes() {
-            return ['heading', 'items', 'user-role'];
+            return ['heading', 'items', 'user-role', 'user-permissions'];
         }
 
         constructor() {
@@ -110,9 +123,12 @@
             var heading = this.getAttribute('heading') || 'Menu';
             var role = (this.getAttribute('user-role') || '').trim().toUpperCase();
             var items = parseList(this.getAttribute('items'), DEFAULT_ITEMS);
+            var permissions = parseList(this.getAttribute('user-permissions'), []).map(function (p) {
+                return String(p).toUpperCase();
+            });
 
             var rows = items.filter(function (item) {
-                return allowed(item, role);
+                return allowed(item, role, permissions);
             }).map(function (item) {
                 if (item.section) {
                     return '<li class="px-2 pt-4 pb-1 text-xs font-semibold tracking-wide text-gray-400 uppercase">' +

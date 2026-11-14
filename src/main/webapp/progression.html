@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Progress</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
+                    <div>
+                        <a id="back" href="progression.html" class="hidden mb-2 text-sm font-medium text-blue-700 hover:underline">&larr; All students</a>
+                        <h1 id="page-title" class="text-2xl font-bold text-gray-900">Progress</h1>
+                        <p id="subtitle" class="text-sm text-gray-500">Your XP, level and progress through your courses.</p>
+                    </div>
+                    <div data-lms-notifications class="relative"></div>
+                </div>
+
+                <!-- Tabs: only people who may see every student's progress get the second one -->
+                <div id="tabs" class="hidden mb-6 border-b border-gray-200" role="tablist">
+                    <button id="tab-mine" type="button" role="tab" aria-selected="true" data-tab="mine"
+                            class="px-4 py-2 -mb-px text-sm font-medium border-b-2 border-blue-600 text-blue-700">My progress</button>
+                    <button id="tab-all" type="button" role="tab" aria-selected="false" data-tab="all"
+                            class="px-4 py-2 -mb-px text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700">All students</button>
+                </div>
+
+                <p id="message" class="hidden mb-4 text-sm text-red-600" role="alert"></p>
+
+                <!-- ---------- one person ---------- -->
+                <section id="one" class="hidden space-y-6">
+                    <div class="p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
+                        <div class="flex flex-wrap items-center gap-5">
+                            <div class="flex flex-col items-center justify-center w-20 h-20 text-white rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 shrink-0" aria-hidden="true">
+                                <span class="text-xs uppercase opacity-80">Level</span>
+                                <span id="level" class="text-3xl font-bold leading-none">1</span>
+                            </div>
+                            <div class="flex-1 min-w-[14rem]">
+                                <div class="flex items-baseline justify-between gap-3 mb-1">
+                                    <p class="text-lg font-semibold text-gray-900"><span id="xp">0</span> XP</p>
+                                    <p id="xp-next" class="text-xs text-gray-500"></p>
+                                </div>
+                                <div class="w-full h-3 overflow-hidden bg-gray-200 rounded-full" role="progressbar" aria-label="Progress to the next level"
+                                     id="xp-bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                                    <div id="xp-fill" class="h-3 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full" style="width:0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" id="tiles"></div>
+
+                    <div class="grid gap-6 xl:grid-cols-2">
+                        <section class="p-6 bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="courses-h">
+                            <h2 id="courses-h" class="mb-4 text-lg font-semibold text-gray-900">Courses</h2>
+                            <div id="course-progress" class="space-y-4"></div>
+                            <p id="no-courses" class="hidden text-sm text-gray-500">No quizzes taken yet. Pass a quiz in a course to start progressing.</p>
+                        </section>
+                        <section class="p-6 bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="recent-h">
+                            <h2 id="recent-h" class="mb-4 text-lg font-semibold text-gray-900">Recent quizzes</h2>
+                            <ul id="recent" class="divide-y divide-gray-100"></ul>
+                            <p id="no-recent" class="hidden text-sm text-gray-500">Nothing yet.</p>
+                        </section>
+                    </div>
+
+                    <section class="p-6 bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="awards-h">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 id="awards-h" class="text-lg font-semibold text-gray-900">Awards earned</h2>
+                            <a href="awards.html" class="text-sm font-medium text-blue-700 hover:underline">All awards</a>
+                        </div>
+                        <div id="awards" class="flex flex-wrap gap-4"></div>
+                        <p id="no-awards" class="hidden text-sm text-gray-500">No awards yet.</p>
+                    </section>
+
+                    <details class="p-4 text-sm text-gray-600 bg-white border border-gray-200 rounded-lg">
+                        <summary class="font-medium text-gray-900 cursor-pointer">How XP and levels work</summary>
+                        <ul class="mt-2 ml-5 space-y-1 list-disc">
+                            <li>Each quiz you take adds your best score on it (up to 100 XP).</li>
+                            <li>Passing a quiz adds 50 XP, once per quiz.</li>
+                            <li>Passing every quiz in a course completes it and adds 200 XP.</li>
+                            <li>Level 2 needs 100 XP, level 3 needs 400, level 4 needs 900, and so on.</li>
+                        </ul>
+                    </details>
+                </section>
+
+                <!-- ---------- everybody ---------- -->
+                <section id="all" class="hidden">
+                    <div id="students-table"></div>
+                </section>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script src="assets/js/components/lms-datatable.js"></script>
+        <script src="assets/js/components/lms-notifications.js"></script>
+        <script>
+            $(function () {
+                var $message = $('#message');
+                var viewedId = LMS.param('userId'); // set when a teacher opens one student
+                var studentsLoaded = false;
+
+                function say(text) {
+                    $message.text(text).removeClass('hidden');
+                }
+
+                function icons() {
+                    if (window.lucide) { window.lucide.createIcons(); }
+                }
+
+                function tile(icon, label, value) {
+                    return $('<div>').addClass('flex items-center gap-3 p-4 bg-white border border-gray-200 rounded-lg shadow-sm')
+                            .append($('<span>').addClass('flex items-center justify-center w-10 h-10 text-blue-700 bg-blue-50 rounded-lg shrink-0')
+                                    .append($('<i>').attr('data-lucide', icon).addClass('w-5 h-5')))
+                            .append($('<div>')
+                                    .append($('<p>').addClass('text-2xl font-bold leading-tight text-gray-900').text(value))
+                                    .append($('<p>').addClass('text-xs text-gray-500').text(label)));
+                }
+
+                function bar(percent, done) {
+                    return $('<div>').addClass('w-full h-2 overflow-hidden bg-gray-200 rounded-full')
+                            .attr({role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': percent})
+                            .append($('<div>').addClass('h-2 rounded-full ' + (done ? 'bg-green-600' : 'bg-blue-600')).css('width', percent + '%'));
+                }
+
+                function awardBadge(a) {
+                    var $b = $('<div>').addClass('flex items-center gap-3 p-3 pr-5 border border-amber-200 rounded-lg bg-amber-50').attr('title', a.description || '');
+                    return $b.append($('<span>').addClass('flex items-center justify-center w-10 h-10 text-amber-700 bg-amber-100 rounded-full shrink-0')
+                                    .append($('<i>').attr('data-lucide', a.icon || 'award').addClass('w-5 h-5')))
+                            .append($('<div>')
+                                    .append($('<p>').addClass('text-sm font-semibold text-gray-900').text(a.name))
+                                    .append($('<p>').addClass('text-xs text-gray-500').text(new Date(a.date).toLocaleDateString())));
+                }
+
+                // ------------------------------------------------------------ one person
+
+                function showOne(p) {
+                    var title = p.self ? 'Progress' : p.name + "'s progress";
+                    $('#page-title').text(title);
+                    document.title = title;
+                    $('#subtitle').text(p.self ? 'Your XP, level and progress through your courses.'
+                                               : 'Their XP, level and progress through courses.');
+                    $('#level').text(p.level);
+                    $('#xp').text(p.xp);
+                    var span = p.nextLevelXp - p.levelStartXp;
+                    var pct = span <= 0 ? 0 : Math.max(0, Math.min(100, Math.round(100 * (p.xp - p.levelStartXp) / span)));
+                    $('#xp-fill').css('width', pct + '%');
+                    $('#xp-bar').attr('aria-valuenow', pct);
+                    $('#xp-next').text((p.nextLevelXp - p.xp) + ' XP to level ' + (p.level + 1));
+
+                    $('#tiles').empty()
+                        .append(tile('check-circle-2', 'Quizzes passed', p.passedQuizzes))
+                        .append(tile('graduation-cap', 'Courses completed', p.coursesCompleted))
+                        .append(tile('star', 'Perfect scores', p.perfectScores))
+                        .append(tile('target', 'Average best score', p.averagePercent + '%'))
+                        .append(tile('award', 'Awards earned', p.awards.length));
+
+                    var $courses = $('#course-progress').empty();
+                    $.each(p.courses, function (_, c) {
+                        var done = c.percent >= 100;
+                        $courses.append($('<div>')
+                            .append($('<div>').addClass('flex justify-between gap-3 mb-1 text-sm')
+                                .append($('<a>').addClass('font-medium text-gray-900 hover:underline')
+                                        .attr('href', 'course.html?id=' + encodeURIComponent(c.courseId)).text(c.title))
+                                .append($('<span>').addClass('font-medium ' + (done ? 'text-green-700' : 'text-gray-700')).text(c.percent + '%')))
+                            .append(bar(c.percent, done))
+                            .append($('<p>').addClass('mt-1 text-xs text-gray-500')
+                                .text(c.passedQuizzes + ' of ' + c.totalQuizzes + (c.totalQuizzes === 1 ? ' quiz' : ' quizzes')
+                                      + ' passed · average best score ' + c.averageBest + '%')));
+                    });
+                    $('#no-courses').toggleClass('hidden', p.courses.length > 0);
+
+                    var $recent = $('#recent').empty();
+                    $.each(p.recent, function (_, r) {
+                        $recent.append($('<li>').addClass('flex items-center justify-between gap-3 py-2')
+                            .append($('<div>').addClass('min-w-0')
+                                .append($('<p>').addClass('text-sm font-medium text-gray-900 truncate').text(r.quiz))
+                                .append($('<p>').addClass('text-xs text-gray-500 truncate').text(r.course + ' · ' + new Date(r.date).toLocaleDateString())))
+                            .append($('<span>').addClass('px-2 py-0.5 text-xs font-medium rounded-full shrink-0 '
+                                    + (r.passed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'))
+                                    .text(r.percent + '% · ' + (r.passed ? 'Passed' : 'Not passed'))));
+                    });
+                    $('#no-recent').toggleClass('hidden', p.recent.length > 0);
+
+                    var $awards = $('#awards').empty();
+                    $.each(p.awards, function (_, a) { $awards.append(awardBadge(a)); });
+                    $('#no-awards').toggleClass('hidden', p.awards.length > 0);
+
+                    $('#one').removeClass('hidden');
+                    icons();
+                }
+
+                function loadOne(userId) {
+                    $message.addClass('hidden');
+                    $.getJSON('api/progression', userId ? {userId: userId} : {}).done(showOne)
+                        .fail(function (xhr) { say(LMS.errorMessage(xhr, 'Could not load the progress.')); });
+                }
+
+                // ------------------------------------------------------------ everybody
+
+                function loadAll() {
+                    if (studentsLoaded) { return; }
+                    studentsLoaded = true;
+                    $('#students-table').lmsDataTable({
+                        ariaLabel: 'Student progress',
+                        emptyText: 'No students yet.',
+                        pageSize: 10,
+                        searchPlaceholder: 'Search students...',
+                        ajax: {url: 'api/progression', data: {scope: 'all'}, dataSrc: function (json) { return json.students; }},
+                        columns: [
+                            {key: 'name', title: 'Student', sortable: true, render: function (name, s) {
+                                return $('<a>').addClass('font-medium text-blue-700 hover:underline')
+                                        .attr('href', 'progression.html?userId=' + encodeURIComponent(s.userId)).text(name);
+                            }},
+                            {key: 'username', title: 'Username', sortable: true},
+                            {key: 'level', title: 'Level', sortable: true, type: 'number', className: 'text-right'},
+                            {key: 'xp', title: 'XP', sortable: true, type: 'number', className: 'text-right'},
+                            {key: 'passedQuizzes', title: 'Quizzes passed', sortable: true, type: 'number', className: 'text-right'},
+                            {key: 'coursesCompleted', title: 'Courses done', sortable: true, type: 'number', className: 'text-right'},
+                            {key: 'averagePercent', title: 'Avg best', sortable: true, type: 'number', className: 'text-right',
+                             render: function (v) { return v + '%'; }},
+                            {key: 'awards', title: 'Awards', sortable: true, type: 'number', className: 'text-right'}
+                        ]
+                    });
+                }
+
+                function selectTab(name) {
+                    var all = name === 'all';
+                    $('#tabs [data-tab]').each(function () {
+                        var on = $(this).attr('data-tab') === name;
+                        $(this).attr('aria-selected', String(on))
+                            .toggleClass('border-blue-600 text-blue-700', on)
+                            .toggleClass('border-transparent text-gray-500 hover:text-gray-700', !on);
+                    });
+                    $('#one').toggleClass('hidden', all);
+                    $('#all').toggleClass('hidden', !all);
+                    $('#page-title').text(all ? 'All students' : 'Progress');
+                    $('#subtitle').text(all ? 'Everyone ranked by XP. Open a student to see the detail.'
+                                            : 'Your XP, level and progress through your courses.');
+                    if (all) { loadAll(); }
+                }
+                $('#tabs').on('click', '[data-tab]', function () { selectTab($(this).attr('data-tab')); });
+
+                LMS.init().done(function (me) {
+                    var seeAll = LMS.can(me, 'PROGRESS_VIEW_ALL');
+                    if (viewedId && seeAll && String(viewedId) !== String(me.id)) {
+                        $('#back').removeClass('hidden');
+                        loadOne(viewedId);
+                        return;
+                    }
+                    $('#tabs').toggleClass('hidden', !seeAll);
+                    loadOne(null);
+                }).fail(function (xhr) {
+                    if (xhr.status !== 401) { say(LMS.errorMessage(xhr)); }
+                });
+            });
+        </script>
+    </body>
+</html>

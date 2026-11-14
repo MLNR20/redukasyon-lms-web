@@ -8,22 +8,25 @@
  * browser to the login page. Expects <lms-navbar id="navbar"> and
  * <lms-sidebar id="sidebar"> on the page (both optional).
  *
- *   LMS.canManage(me)  true for ADMIN and TEACHER (UI only - the server enforces it)
+ *   LMS.can(me, 'ROLE_VIEW')  true if the user's role holds that permission (UI only - the server enforces it)
+ *   LMS.canManage(me)  true if the user may create courses (COURSE_CREATE)
  *   LMS.isAdmin(me)
  *   LMS.param('id')    a query-string value, or null
  */
 window.LMS = (function ($) {
     'use strict';
 
+    // "permissions" entries show when the user's role holds one of the codes (UI only; the server enforces).
     var SIDEBAR_ITEMS = [
         {label: 'Dashboard', href: 'dashboard.html', icon: 'layout-dashboard'},
         {label: 'Courses', href: 'courses.html', icon: 'book-open'},
+        {label: 'Progress', href: 'progression.html', icon: 'trending-up'},
+        {label: 'Awards', href: 'awards.html', icon: 'award'},
         {label: 'Notifications', href: 'notifications.html', icon: 'bell'},
-        {label: 'Students', href: '#', icon: 'graduation-cap', roles: ['ADMIN', 'TEACHER']},
-        {section: 'Administration', roles: ['ADMIN']},
-        {label: 'Users', href: '#', icon: 'users', roles: ['ADMIN']},
-        {label: 'Roles', href: '#', icon: 'shield-check', roles: ['ADMIN']},
-        {label: 'Audit logs', href: 'audit-logs.html', icon: 'scroll-text', roles: ['ADMIN']},
+        {section: 'Administration', permissions: ['USER_VIEW', 'ROLE_VIEW', 'AUDIT_VIEW']},
+        {label: 'Users', href: 'users.html', icon: 'users', permissions: ['USER_VIEW']},
+        {label: 'Roles & permissions', href: 'roles.html', icon: 'shield-check', permissions: ['ROLE_VIEW']},
+        {label: 'Audit logs', href: 'audit-logs.html', icon: 'scroll-text', permissions: ['AUDIT_VIEW']},
         {label: 'Recycle bin', href: '#', icon: 'trash-2', roles: ['ADMIN']}
     ];
 
@@ -35,6 +38,7 @@ window.LMS = (function ($) {
                 .attr('user-email', role + ' · @' + me.username);
             $('#sidebar')
                 .attr('items', JSON.stringify(SIDEBAR_ITEMS))
+                .attr('user-permissions', JSON.stringify(me.permissions || []))
                 .attr('user-role', me.role);
             return me;
         }, function (xhr) {
@@ -49,8 +53,14 @@ window.LMS = (function ($) {
         return me.role === 'ADMIN';
     }
 
+    /** True if the signed-in user holds the permission (UI only - the server enforces it). */
+    function can(me, permission) {
+        return !!me && $.inArray(permission, me.permissions || []) >= 0;
+    }
+
+    /** Who may create and edit courses: anyone whose role holds COURSE_CREATE (teachers and admins by default). */
     function canManage(me) {
-        return me.role === 'ADMIN' || me.role === 'TEACHER';
+        return can(me, 'COURSE_CREATE');
     }
 
     function param(name) {
@@ -62,5 +72,5 @@ window.LMS = (function ($) {
         return (xhr.responseJSON && xhr.responseJSON.error) || fallback || 'Something went wrong. Please try again.';
     }
 
-    return {init: init, isAdmin: isAdmin, canManage: canManage, param: param, errorMessage: errorMessage};
+    return {init: init, isAdmin: isAdmin, can: can, canManage: canManage, param: param, errorMessage: errorMessage};
 })(jQuery);

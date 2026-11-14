@@ -50,7 +50,7 @@ Paths are under `src/main/webapp/`. The course pages are still being changed by 
 | Lines | What it does |
 |---|---|
 | 15 | Creates the global `LMS` object. |
-| 18-27 | The sidebar menu: Dashboard, Courses, Notifications for everyone. Students, Users, Roles, Recycle bin only for the listed roles (`#` = not built yet). |
+| 18-27 | The sidebar menu: Dashboard, Courses, Notifications for everyone. Progress and Awards for everyone; Users, Roles & permissions and Audit logs only for people whose role holds the matching permission (`permissions` list; `roles` still works), Recycle bin for admins (`#` = not built yet). |
 | 29-45 | `init()`: calls `api/me`. Success -> writes the name and role into the navbar and gives the sidebar its menu and role. Failure with 401 -> go to `login.html`. Returns a promise so pages can continue. |
 | 47-53 | `isAdmin`, `canManage` (admin or teacher). These only decide what to **show**. The server decides what is **allowed**. |
 | 55-57 | `param('id')`: read a value from the URL. |

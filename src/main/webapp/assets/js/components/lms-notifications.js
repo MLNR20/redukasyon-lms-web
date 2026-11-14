@@ -29,7 +29,7 @@
     var MAX_BACKOFF_MS = 30000;
     var TOAST_MS = 6000;
 
-    var TYPE_ICON = {INFO: 'info', COURSE: 'book-open', USER: 'user-plus', SYSTEM: 'settings'};
+    var TYPE_ICON = {INFO: 'info', COURSE: 'book-open', USER: 'user-plus', SYSTEM: 'settings', AWARD: 'award'};
 
     // Relative in-app paths only (no scheme, no //host).
     function safeLink(link) {

@@ -55,8 +55,19 @@ Tomcat 9's WebSocket and filter behavior, real jsoup output, real browsers other
 
 ## Known gaps and loose ends
 
-* Sidebar entries **Students, Users, Roles, Recycle bin** are placeholders (`href="#"`); there is no enrollment model, so
-  students cannot join a course yet, and no user/role management screens.
+* The sidebar entry **Recycle bin** is still a placeholder (`href="#"`); there is no enrollment model, so students
+  cannot join a course yet (and so no per-course student list).
+* **Roles, permissions, progression and awards** (added later) are checked in the code and on an in-memory H2
+  database, and driven in a browser against H2, but **not yet run against SQL Server**. On first start against an
+  existing database EclipseLink adds the `roles.system_role` column (declared `BIT NOT NULL DEFAULT 0` so existing
+  rows are accepted) and creates `permissions`, `role_permissions`, `awards`, `user_awards` and `course_covers`.
+  Check that the first start on SQL Server logs no DDL errors.
+* Defaults worth knowing: a new `permissions` row is granted to its default roles **only the first time it is
+  created**, so changes made on the Roles page survive restarts. TEACHER starts with just `COURSE_CREATE`; seeing
+  every student's progress (`PROGRESS_VIEW_ALL`) and granting awards (`AWARD_GRANT`) are admin-only until an admin
+  gives them to a role that is not available at registration.
+* Course cover images are stored in the database (`course_covers`, up to 2 MB, PNG/JPEG/GIF/WebP). A large number
+  of big covers will grow the database; move them to files or object storage if that matters.
 * The notification bell appears on the dashboard, courses and notifications pages only; add
   `<div data-lms-notifications class="relative"></div>` and the script to other pages as needed.
 * `DatabaseTest.java` is a manual smoke test sitting in `src/main`; it belongs in `src/test`.

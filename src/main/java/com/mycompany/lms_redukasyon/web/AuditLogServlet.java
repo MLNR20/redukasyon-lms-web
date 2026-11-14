@@ -1,6 +1,7 @@
 package com.mycompany.lms_redukasyon.web;
 
 import com.mycompany.lms_redukasyon.models.AuditLog;
+import com.mycompany.lms_redukasyon.models.PermissionType;
 import com.mycompany.lms_redukasyon.models.User;
 import com.mycompany.lms_redukasyon.repositories.AuditLogRepository;
 import com.mycompany.lms_redukasyon.repositories.UserRepository;
@@ -48,7 +49,7 @@ public class AuditLogServlet extends HttpServlet {
                 resp.getWriter().write("{\"error\":\"Not signed in.\"}");
                 return;
             }
-            if (!Auth.isAdmin(user)) {
+            if (!Auth.can(user, PermissionType.AUDIT_VIEW)) {
                 resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 resp.getWriter().write("{\"error\":\"Not allowed.\"}");
                 return;

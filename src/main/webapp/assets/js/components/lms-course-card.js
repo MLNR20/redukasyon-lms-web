@@ -4,7 +4,8 @@
  *   $('#grid').append($.lmsCourseCard(course, {showStatus: true, showPublished: canManage, showProgress: !canManage}));
  *
  * `course` is one item of GET api/courses:
- *   {id, title, status (DRAFT|ACTIVE|ARCHIVED), published, teacherName, excerpt, canEdit}
+ *   {id, title, status (DRAFT|ACTIVE|ARCHIVED), published, teacherName, excerpt, canEdit, coverUrl}
+ *   coverUrl is the cover image address, or null (the card then shows a gradient with the title's first letter).
  *
  * Options:
  *   showPublished  Show the Published/Unpublished badge (teachers/admins)  default false
@@ -65,7 +66,19 @@
                                             : badge('Unpublished', 'bg-gray-100 text-gray-500'));
         }
 
-        var $card = $('<div>').addClass('flex flex-col p-5 bg-white border border-gray-200 rounded-lg shadow-sm')
+        // Cover: the uploaded image, or a soft gradient with the course's first letter.
+        var $cover = $('<a>').attr({href: o.href + id, tabindex: '-1', 'aria-hidden': 'true'})
+                .addClass('block h-36 overflow-hidden bg-gray-100');
+        if (course.coverUrl) {
+            $cover.append($('<img>').attr({src: course.coverUrl, alt: '', loading: 'lazy'})
+                    .addClass('object-cover w-full h-full'));
+        } else {
+            $cover.addClass('flex items-center justify-center bg-gradient-to-br from-blue-100 to-indigo-200')
+                    .append($('<span>').addClass('text-4xl font-bold text-blue-700 opacity-60')
+                            .text(String(course.title || '?').charAt(0).toUpperCase()));
+        }
+
+        var $body = $('<div>').addClass('flex flex-col flex-grow p-5')
                 .append($badges)
                 .append($('<h2>').addClass('text-lg font-semibold text-gray-900')
                         .append($('<a>').addClass('hover:underline').attr('href', o.href + id).text(course.title)))
@@ -73,15 +86,16 @@
                 .append($('<p>').addClass('flex-grow mt-2 text-sm text-gray-500').text(course.excerpt || 'No description yet.'));
 
         if (course.canEdit) {
-            $card.append($('<div>').addClass('flex gap-4 mt-4 text-sm font-medium')
+            $body.append($('<div>').addClass('flex gap-4 mt-4 text-sm font-medium')
                     .append($('<a>').addClass('text-blue-700 hover:underline').attr('href', o.editHref + id).text('Edit'))
                     .append($('<button>').attr('type', 'button').addClass('text-red-600 hover:underline')
                             .attr('data-delete', course.id).attr('data-title', course.title).text('Delete')));
         }
         if (o.showProgress) {
-            $card.append($('<div>').addClass('mt-4 progress-slot').attr('data-course', course.id));
+            $body.append($('<div>').addClass('mt-4 progress-slot').attr('data-course', course.id));
         }
-        return $card;
+        return $('<div>').addClass('flex flex-col overflow-hidden bg-white border border-gray-200 rounded-lg shadow-sm')
+                .append($cover).append($body);
     };
 
     /** Fills every .progress-slot inside $container from the api/course-progress list. */

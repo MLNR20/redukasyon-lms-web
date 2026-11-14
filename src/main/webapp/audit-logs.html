@@ -133,8 +133,8 @@
                 $('#refresh').on('click', load);
 
                 LMS.init().done(function (me) {
-                    if (!LMS.isAdmin(me)) {
-                        window.location.href = 'dashboard.html'; // the API refuses non-admins anyway
+                    if (!LMS.can(me, 'AUDIT_VIEW')) {
+                        window.location.href = 'dashboard.html'; // the API refuses them anyway
                         return;
                     }
                     load();

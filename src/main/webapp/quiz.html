@@ -211,6 +211,13 @@
                             $('#result-headline').text(r.passed ? 'You passed!' : 'Not passed yet');
                             $('#result-detail').text('You scored ' + r.score + ' of ' + r.maxScore + ' points (' + r.percent
                                     + '%). The passing score is ' + r.passingScore + '%.');
+                            // Awards this attempt just unlocked (automatic awards; names go in as text).
+                            if (r.newAwards && r.newAwards.length) {
+                                var names = $.map(r.newAwards, function (a) { return a.name; }).join(', ');
+                                $('#result-detail').append($('<span>').addClass('block mt-2 font-semibold')
+                                        .text('New award' + (r.newAwards.length > 1 ? 's' : '') + ' earned: ' + names + '. '))
+                                        .find('span').last().append($('<a>').addClass('underline').attr('href', 'awards.html').text('See your awards'));
+                            }
                             $('#retry').removeClass('hidden');
                         })
                         .fail(function (xhr) {

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en" class="light" style="color-scheme: light;">
+    <head>
+        <title>Users</title>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="color-scheme" content="light only">
+
+        <!-- Raleway font -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="assets/css/lms.css">
+
+        <script defer src="https://cdn.tailwindcss.com"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+        <script defer src="assets/js/components/lms-navbar.js"></script>
+        <script defer src="assets/js/components/lms-sidebar.js"></script>
+        <script defer src="assets/js/components/lms-footer.js"></script>
+    </head>
+    <body class="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+        <lms-navbar id="navbar"
+                    links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Courses","href":"courses.html"}]'
+                    user-links='[{"label":"Dashboard","href":"dashboard.html"},{"label":"Sign out","href":"logout"}]'></lms-navbar>
+
+        <div class="flex-grow w-full max-w-screen-xl mx-auto p-4 md:py-8 lg:flex lg:gap-6">
+            <lms-sidebar id="sidebar" heading="Menu"></lms-sidebar>
+
+            <main class="flex-1 min-w-0">
+                <div class="mb-6">
+                    <h1 class="text-2xl font-bold text-gray-900">Users</h1>
+                    <p id="subtitle" class="text-sm text-gray-500">Everyone with an account, and the role each person has. What a role may do is set on the <a href="roles.html" class="font-medium text-blue-700 hover:underline">Roles and permissions</a> page.</p>
+                </div>
+
+                <p id="message" class="hidden mb-4 text-sm" role="alert"></p>
+
+                <!-- Reusable data table: assets/js/components/lms-datatable.js -->
+                <div id="users-table"></div>
+            </main>
+        </div>
+
+        <lms-footer></lms-footer>
+
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+        <script src="assets/js/lms-session.js"></script>
+        <script src="assets/js/components/lms-datatable.js"></script>
+        <script>
+            $(function () {
+                var $message = $('#message');
+                var $table = $('#users-table');
+                var roles = []; // the roles this person may hand out: [{id, name}]
+
+                function say(text, ok) {
+                    $message.text(text).removeClass('hidden text-red-600 text-green-700').addClass(ok ? 'text-green-700' : 'text-red-600');
+                }
+
+                function roleLabel(name) {
+                    return name.charAt(0) + name.slice(1).toLowerCase().replace(/_/g, ' ');
+                }
+
+                /** A role dropdown for one row. Changing it saves straight away; a refusal puts the old role back. */
+                function roleSelect(user) {
+                    var $select = $('<select>').attr('aria-label', 'Role of ' + user.firstName + ' ' + user.lastName)
+                            .addClass('p-1.5 text-sm text-gray-900 bg-gray-50 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500');
+                    var known = false;
+                    $.each(roles, function (_, r) {
+                        if (r.id === user.roleId) { known = true; }
+                        $select.append($('<option>').val(r.id).text(roleLabel(r.name)));
+                    });
+                    if (!known) { // their current role is one this person cannot hand out: still show it
+                        $select.append($('<option>').val(user.roleId).text(roleLabel(user.role)));
+                    }
+                    $select.val(String(user.roleId));
+                    $select.on('change', function () {
+                        var previous = user.roleId;
+                        var chosen = parseInt($select.val(), 10);
+                        $select.prop('disabled', true);
+                        $.ajax({url: 'api/users', method: 'POST', dataType: 'json', data: {userId: user.id, roleId: chosen}})
+                            .done(function (saved) {
+                                user.roleId = saved.roleId;
+                                user.role = saved.role;
+                                say(user.firstName + ' ' + user.lastName + ' is now ' + roleLabel(saved.role).toLowerCase() + '.', true);
+                            })
+                            .fail(function (xhr) {
+                                $select.val(String(previous));
+                                say(LMS.errorMessage(xhr));
+                            })
+                            .always(function () { $select.prop('disabled', false); });
+                    });
+                    return $select;
+                }
+
+                $table.lmsDataTable({
+                    ariaLabel: 'Users',
+                    emptyText: 'No users.',
+                    pageSize: 10,
+                    searchPlaceholder: 'Search people...',
+                    data: [],
+                    columns: [
+                        {title: 'Name', key: 'lastName', sortable: true, render: function (_, u) {
+                            var $c = $('<span>').addClass('font-medium text-gray-900').text(u.firstName + ' ' + u.lastName);
+                            if (u.self) { $c = $('<span>').append($c).append($('<span>').addClass('ml-2 px-2 py-0.5 text-xs font-medium text-blue-800 bg-blue-100 rounded-full').text('You')); }
+                            return $c;
+                        }, searchText: function (u) { return u.firstName + ' ' + u.lastName; }},
+                        {key: 'username', title: 'Username', sortable: true},
+                        {key: 'email', title: 'Email', sortable: true},
+                        {key: 'role', title: 'Role', sortable: true, render: function (role, u) {
+                            return u.canChange ? roleSelect(u)
+                                    : $('<span>').addClass('px-2 py-0.5 text-xs font-medium text-gray-700 bg-gray-100 rounded-full').text(roleLabel(role));
+                        }},
+                        {key: 'dateCreated', title: 'Joined', sortable: true, type: 'date',
+                         render: function (iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(); }}
+                    ]
+                });
+
+                LMS.init().done(function (me) {
+                    if (!LMS.can(me, 'USER_VIEW')) {
+                        window.location.href = 'dashboard.html'; // the API refuses them anyway
+                        return;
+                    }
+                    $.getJSON('api/users').done(function (json) {
+                        roles = json.roles;
+                        $table.lmsDataTable('setData', json.users);
+                        if (!json.canAssign) {
+                            $('#subtitle').text('Everyone with an account. You can see who is who, but not change roles.');
+                        }
+                    }).fail(function (xhr) { say(LMS.errorMessage(xhr, 'Could not load the users.')); });
+                }).fail(function (xhr) {
+                    if (xhr.status !== 401) { say(LMS.errorMessage(xhr)); }
+                });
+            });
+        </script>
+    </body>
+</html>

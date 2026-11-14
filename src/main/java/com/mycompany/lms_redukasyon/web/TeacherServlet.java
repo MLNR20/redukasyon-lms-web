@@ -1,7 +1,7 @@
 package com.mycompany.lms_redukasyon.web;
 
+import com.mycompany.lms_redukasyon.models.PermissionType;
 import com.mycompany.lms_redukasyon.models.User;
-import com.mycompany.lms_redukasyon.models.UserType;
 import com.mycompany.lms_redukasyon.repositories.UserRepository;
 import java.io.IOException;
 import java.util.List;
@@ -35,12 +35,12 @@ public class TeacherServlet extends HttpServlet {
                 resp.getWriter().write("{\"error\":\"Not signed in.\"}");
                 return;
             }
-            if (!Auth.isAdmin(user)) {
+            if (!Auth.can(user, PermissionType.COURSE_MANAGE_ANY)) {
                 resp.setStatus(HttpServletResponse.SC_FORBIDDEN);
                 resp.getWriter().write("{\"error\":\"Not allowed.\"}");
                 return;
             }
-            List<User> list = users.findActiveByRoleNames(UserType.TEACHER.name(), UserType.ADMIN.name());
+            List<User> list = users.findActiveByPermissionOrAdmin(PermissionType.COURSE_CREATE.name());
             StringBuilder out = new StringBuilder("[");
             for (int i = 0; i < list.size(); i++) {
                 User u = list.get(i);

@@ -46,6 +46,24 @@
                             <textarea id="description" name="description" data-placeholder="Describe what students will learn"></textarea>
                         </div>
 
+                        <div>
+                            <label for="cover" class="block mb-2 text-sm font-medium text-gray-900">Cover image</label>
+                            <div class="flex flex-wrap items-start gap-4">
+                                <div id="cover-preview"
+                                     class="flex items-center justify-center w-48 h-28 overflow-hidden text-xs text-gray-400 bg-gray-100 border border-gray-200 rounded-lg shrink-0"
+                                     aria-live="polite">No cover</div>
+                                <div class="space-y-2 min-w-0">
+                                    <input type="file" id="cover" name="cover" accept="image/png,image/jpeg,image/gif,image/webp"
+                                           class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none file:mr-3 file:py-2 file:px-3 file:border-0 file:bg-gray-100 file:text-sm file:font-medium file:text-gray-700 hover:file:bg-gray-200">
+                                    <p class="text-xs text-gray-500">PNG, JPEG, GIF or WebP, up to 2 MB. Shown on the course card and at the top of the course page.</p>
+                                    <label id="cover-remove-row" class="hidden items-center gap-2 text-sm font-medium text-gray-900">
+                                        <input type="checkbox" id="cover-remove" class="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500">
+                                        Remove the current cover
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="grid gap-5 sm:grid-cols-2">
                             <div>
                                 <label for="status" class="block mb-2 text-sm font-medium text-gray-900">Status</label>
@@ -110,6 +128,79 @@
                     $('#description').lmsRichText({height: 260});
                 }
 
+                // ---- cover image
+                var MAX_COVER_BYTES = 2 * 1024 * 1024;
+                var COVER_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+                var existingCoverUrl = null; // the cover the course has now, if any
+                var previewUrl = null;       // object URL of a newly chosen file (freed when replaced)
+
+                function showCover(src) {
+                    var $box = $('#cover-preview').empty();
+                    if (src) {
+                        $box.append($('<img>').attr({src: src, alt: 'Cover image preview'}).addClass('object-cover w-full h-full'));
+                    } else {
+                        $box.text('No cover');
+                    }
+                }
+
+                function clearPreviewUrl() {
+                    if (previewUrl) {
+                        URL.revokeObjectURL(previewUrl);
+                        previewUrl = null;
+                    }
+                }
+
+                $('#cover').on('change', function () {
+                    $error.addClass('hidden');
+                    clearPreviewUrl();
+                    var file = this.files && this.files[0];
+                    if (!file) {
+                        showCover(existingCoverUrl);
+                        return;
+                    }
+                    // The server checks the real file contents; this just gives quick feedback.
+                    if ($.inArray(file.type, COVER_TYPES) < 0) {
+                        $(this).val('');
+                        showCover(existingCoverUrl);
+                        showError('Use a PNG, JPEG, GIF or WebP image.');
+                        return;
+                    }
+                    if (file.size > MAX_COVER_BYTES) {
+                        $(this).val('');
+                        showCover(existingCoverUrl);
+                        showError('That image is too large. The limit is 2 MB.');
+                        return;
+                    }
+                    previewUrl = URL.createObjectURL(file);
+                    showCover(previewUrl);
+                    $('#cover-remove').prop('checked', false);
+                });
+
+                $('#cover-remove').on('change', function () {
+                    if ($(this).is(':checked')) {
+                        $('#cover').val('');
+                        clearPreviewUrl();
+                        showCover(null);
+                    } else {
+                        showCover(existingCoverUrl);
+                    }
+                });
+
+                /** Uploads, removes or leaves the cover as chosen. Resolves with the course id when done. */
+                function saveCover(id) {
+                    var file = $('#cover')[0].files[0];
+                    var url = 'api/course-cover?id=' + encodeURIComponent(id);
+                    if (file) {
+                        var data = new FormData();
+                        data.append('file', file);
+                        return $.ajax({url: url, method: 'POST', data: data, processData: false, contentType: false, dataType: 'json'});
+                    }
+                    if ($('#cover-remove').is(':checked') && existingCoverUrl) {
+                        return $.ajax({url: url, method: 'DELETE', dataType: 'json'});
+                    }
+                    return $.Deferred().resolve().promise();
+                }
+
                 function fill(c) {
                     document.title = 'Edit ' + c.title;
                     $('#form-title').text('Edit course');
@@ -117,6 +208,11 @@
                     $('#status').val(c.status);
                     $('#published').prop('checked', c.published);
                     $('#description').val(c.description); // must be set before the editor starts
+                    if (c.coverUrl) {
+                        existingCoverUrl = c.coverUrl;
+                        showCover(c.coverUrl);
+                        $('#cover-remove-row').removeClass('hidden').addClass('inline-flex');
+                    }
                 }
 
                 $form.on('submit', function (e) {
@@ -147,7 +243,17 @@
                             description: $('#description').lmsRichText('html')
                         }
                     }).done(function (saved) {
-                        window.location.href = 'course.html?id=' + encodeURIComponent(saved.id);
+                        // The course is saved. If the cover step then fails, keep the id so "Save" again
+                        // updates this course instead of creating a second one.
+                        courseId = String(saved.id);
+                        saveCover(saved.id).done(function () {
+                            window.location.href = 'course.html?id=' + encodeURIComponent(saved.id);
+                        }).fail(function (coverXhr) {
+                            $save.prop('disabled', false);
+                            existingCoverUrl = existingCoverUrl || saved.coverUrl || null;
+                            showError('The course was saved, but the cover image was not: '
+                                    + LMS.errorMessage(coverXhr, 'upload failed.') + ' Choose another image and save again.');
+                        });
                     }).fail(function (xhr) {
                         $save.prop('disabled', false);
                         if (xhr.status === 401) {
@@ -165,7 +271,7 @@
                     }
                     // Admins get an owner picker, filled from /api/teachers.
                     var teachersLoaded = $.Deferred().resolve().promise();
-                    if (LMS.isAdmin(me)) {
+                    if (LMS.can(me, 'COURSE_MANAGE_ANY')) {
                         $('#teacher-row').removeClass('hidden');
                         teachersLoaded = $.ajax({url: 'api/teachers', dataType: 'json'}).done(function (teachers) {
                             $.each(teachers, function (_, t) {
@@ -185,7 +291,7 @@
                                 return;
                             }
                             fill(c);
-                            if (LMS.isAdmin(me)) {
+                            if (LMS.can(me, 'COURSE_MANAGE_ANY')) {
                                 $('#teacherId').val(String(c.teacherId));
                             }
                             startEditor();

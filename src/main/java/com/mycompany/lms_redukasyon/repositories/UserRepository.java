@@ -26,6 +26,31 @@ public class UserRepository extends GenericRepository<User> {
                 .getResultList());
     }
 
+    /** Every active user, ordered by name. Roles (and their permissions) come with each user. */
+    public List<User> findAllActiveOrdered() {
+        return inEntityManager(em -> em.createQuery(
+                "SELECT u FROM User u WHERE u.deleted = false ORDER BY u.firstName, u.lastName, u.id", User.class)
+                .getResultList());
+    }
+
+    /** Active users whose role is ADMIN or holds this permission, e.g. everybody who can own a course. */
+    public List<User> findActiveByPermissionOrAdmin(String permissionCode) {
+        return inEntityManager(em -> em.createQuery(
+                "SELECT DISTINCT u FROM User u JOIN u.role r LEFT JOIN r.permissions p "
+              + "WHERE u.deleted = false AND (r.name = 'ADMIN' OR p.code = :code) "
+              + "ORDER BY u.firstName, u.lastName, u.id", User.class)
+                .setParameter("code", permissionCode)
+                .getResultList());
+    }
+
+    /** How many active users hold the role with this name. */
+    public long countActiveByRoleName(String roleName) {
+        return inEntityManager(em -> em.createQuery(
+                "SELECT COUNT(u) FROM User u WHERE u.deleted = false AND u.role.name = :name", Long.class)
+                .setParameter("name", roleName)
+                .getSingleResult());
+    }
+
     /** Active user with this email (emails are stored lower-case). */
     public Optional<User> findByEmail(String email) {
         return findOneBy("email", email);

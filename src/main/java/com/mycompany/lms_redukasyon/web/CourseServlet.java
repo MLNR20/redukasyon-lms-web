@@ -3,12 +3,15 @@ package com.mycompany.lms_redukasyon.web;
 import com.mycompany.lms_redukasyon.models.Course;
 import com.mycompany.lms_redukasyon.models.CourseStatus;
 import com.mycompany.lms_redukasyon.models.NotificationType;
+import com.mycompany.lms_redukasyon.models.PermissionType;
 import com.mycompany.lms_redukasyon.models.User;
+import com.mycompany.lms_redukasyon.repositories.CourseCoverRepository;
 import com.mycompany.lms_redukasyon.repositories.CourseRepository;
 import com.mycompany.lms_redukasyon.repositories.UserRepository;
 import com.mycompany.lms_redukasyon.security.HtmlSanitizer;
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -45,6 +48,7 @@ public class CourseServlet extends HttpServlet {
     private static final int EXCERPT_LENGTH = 160;
 
     private final CourseRepository courses = new CourseRepository();
+    private final CourseCoverRepository covers = new CourseCoverRepository();
     private final UserRepository users = new UserRepository();
 
     // ------------------------------------------------------------------ GET
@@ -65,14 +69,17 @@ public class CourseServlet extends HttpServlet {
                     error(resp, HttpServletResponse.SC_NOT_FOUND, "Course not found.");
                     return;
                 }
-                json(resp, HttpServletResponse.SC_OK, toJson(course, true, user));
+                json(resp, HttpServletResponse.SC_OK, toJson(course, true, user, covers.versionOf(course.getId())));
                 return;
             }
 
-            List<Course> list = Auth.isAdmin(user) ? courses.findAll() : courses.findVisibleTo(user.getId());
+            List<Course> list = Auth.can(user, PermissionType.COURSE_VIEW_ALL)
+                    ? courses.findAll() : courses.findVisibleTo(user.getId());
+            Map<Long, Long> coverVersions = covers.versionsByCourse();
             StringBuilder out = new StringBuilder("[");
             for (int i = 0; i < list.size(); i++) {
-                out.append(i == 0 ? "" : ",").append(toJson(list.get(i), false, user));
+                out.append(i == 0 ? "" : ",")
+                   .append(toJson(list.get(i), false, user, coverVersions.get(list.get(i).getId())));
             }
             json(resp, HttpServletResponse.SC_OK, out.append(']').toString());
         } catch (RuntimeException e) {
@@ -148,14 +155,14 @@ public class CourseServlet extends HttpServlet {
             String teacherParam = req.getParameter("teacherId");
             if (teacherParam != null && !teacherParam.trim().isEmpty()) {
                 Long teacherId = parseId(teacherParam);
-                if (!Auth.isAdmin(user)) {
+                if (!Auth.can(user, PermissionType.COURSE_MANAGE_ANY)) {
                     if (teacherId == null || !teacherId.equals(course.getTeacher().getId())) {
                         error(resp, HttpServletResponse.SC_FORBIDDEN, "Only an admin can assign a course to another teacher.");
                         return;
                     }
                 } else {
                     User newOwner = teacherId == null ? null : users.findById(teacherId).orElse(null);
-                    if (newOwner == null || !(Auth.isTeacher(newOwner) || Auth.isAdmin(newOwner))) {
+                    if (newOwner == null || !Auth.isManager(newOwner)) {
                         error(resp, HttpServletResponse.SC_BAD_REQUEST, "Choose an existing teacher.");
                         return;
                     }
@@ -170,7 +177,8 @@ public class CourseServlet extends HttpServlet {
             Course saved = courses.save(course);
             notifyAboutChanges(user, saved, previousOwnerId, wasPublished);
 
-            json(resp, isNew ? HttpServletResponse.SC_CREATED : HttpServletResponse.SC_OK, toJson(saved, true, user));
+            json(resp, isNew ? HttpServletResponse.SC_CREATED : HttpServletResponse.SC_OK,
+                    toJson(saved, true, user, covers.versionOf(saved.getId())));
         } catch (RuntimeException e) {
             serverError(resp, e);
         }
@@ -235,10 +243,13 @@ public class CourseServlet extends HttpServlet {
      * List items carry a short plain-text excerpt; the single-course view carries the full HTML.
      * {@code canEdit} tells the UI what to show; the server re-checks on every write.
      */
-    private static String toJson(Course c, boolean full, User viewer) {
+    private static String toJson(Course c, boolean full, User viewer, Long coverVersion) {
         User t = c.getTeacher();
         StringBuilder sb = new StringBuilder("{");
         sb.append("\"id\":").append(c.getId());
+        // The version in the URL changes when the image does, so a replaced cover skips the browser cache.
+        sb.append(",\"coverUrl\":").append(coverVersion == null ? "null"
+                : Json.quote("api/course-cover?id=" + c.getId() + "&v=" + coverVersion));
         sb.append(",\"title\":").append(Json.quote(c.getTitle()));
         sb.append(",\"published\":").append(c.isPublished());
         sb.append(",\"status\":").append(Json.quote(c.getStatus().name()));
