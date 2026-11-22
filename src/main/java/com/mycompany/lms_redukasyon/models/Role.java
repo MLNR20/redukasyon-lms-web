@@ -37,7 +37,7 @@ public class Role extends BaseEntity {
      * Built-in role (ADMIN, TEACHER, STUDENT): cannot be renamed or deleted. The explicit column
      * definition has a default so the column can be added to a table that already has rows.
      */
-    @Column(name = "system_role", nullable = false, columnDefinition = "BIT NOT NULL DEFAULT 0")
+    @Column(name = "system_role", nullable = false, columnDefinition = "BOOLEAN NOT NULL DEFAULT FALSE")
     private boolean systemRole;
 
     /** Loaded together with the role: every request checks permissions, so it is always needed. */

@@ -29,13 +29,13 @@
         <shared-cache-mode>NONE</shared-cache-mode>
 
         <properties>
-            <property name="jakarta.persistence.jdbc.driver" value="com.microsoft.sqlserver.jdbc.SQLServerDriver"/>
+            <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
             <!-- Default connection. Override at runtime (no rebuild) with the LMS_DB_URL,
                  LMS_DB_USER and LMS_DB_PASSWORD environment variables or -D system properties. -->
             <property name="jakarta.persistence.jdbc.url"
-                      value="jdbc:sqlserver://localhost;instanceName=MSSQLSERVER2025;databaseName=lms_redukasyon;integratedSecurity=true;encrypt=true;trustServerCertificate=true;"/>
+                      value="jdbc:postgresql://localhost:5432/lms_redukasyon"/>
 
-            <property name="eclipselink.target-database" value="SQLServer"/>
+            <property name="eclipselink.target-database" value="PostgreSQL"/>
             <!-- Creates the users table on first start and adds new columns later; never drops data. -->
             <property name="eclipselink.ddl-generation" value="create-or-extend-tables"/>
             <property name="eclipselink.ddl-generation.output-mode" value="database"/>

@@ -25,7 +25,7 @@ public class Course extends BaseEntity {
      * Rich text (HTML from the editor). Always cleaned by {@link HtmlSanitizer} in
      * {@link #setDescription(String)}, so it is safe to render without escaping.
      */
-    @Column(columnDefinition = "NVARCHAR(MAX)") // SQL Server: unlimited Unicode text
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     /** Whether students can see the course. */

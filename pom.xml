@@ -35,6 +35,13 @@
             <version>12.6.1.jre11</version> <!-- Adjust JRE version to match your project Java version -->
         </dependency>
 
+        <!-- PostgreSQL JDBC Driver (Neon) -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.4</version>
+        </dependency>
+
         <!-- JPA Provider (Example: EclipseLink) -->
         <dependency>
             <groupId>org.eclipse.persistence</groupId>

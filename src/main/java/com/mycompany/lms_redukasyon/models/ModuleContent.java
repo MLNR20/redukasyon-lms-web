@@ -29,7 +29,7 @@ public class ModuleContent extends BaseEntity {
     private ContentType type = ContentType.TEXT;
 
     /** Rich text (HTML from the editor) for TEXT items, always cleaned by {@link HtmlSanitizer}. */
-    @Column(columnDefinition = "NVARCHAR(MAX)")
+    @Column(columnDefinition = "TEXT")
     private String body;
 
     /** Address for VIDEO and LINK items (http/https only; checked by the servlet). */

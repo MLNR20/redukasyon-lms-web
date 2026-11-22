@@ -23,7 +23,7 @@ public class Module extends BaseEntity {
     private String title;
 
     /** Rich text (HTML from the editor), always cleaned by {@link HtmlSanitizer}. */
-    @Column(columnDefinition = "NVARCHAR(MAX)") // SQL Server: unlimited Unicode text
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     /** Order inside the course, starting at 1. Lower comes first. */

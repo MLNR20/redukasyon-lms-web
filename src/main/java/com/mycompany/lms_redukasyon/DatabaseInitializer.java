@@ -17,7 +17,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 /**
- * Creates the SQL Server database named in the JDBC URL (databaseName=...) when it
+ * For SQL Server URLs, creates the database named in the JDBC URL (databaseName=...) when it
  * does not exist yet, so a fresh machine only needs a running SQL Server instance.
  *
  * <p>The URL comes from {@code LMS_DB_URL} (environment variable or -D property) if set,
@@ -54,6 +54,9 @@ public final class DatabaseInitializer {
         if (url == null) {
             LOG.warning("No JDBC URL found; skipping the database existence check.");
             return;
+        }
+        if (!isSqlServer(url)) {
+            return; // e.g. PostgreSQL/Neon: the database already exists; JPA creates the tables
         }
 
         String database = null;
@@ -103,7 +106,7 @@ public final class DatabaseInitializer {
         if (url == null) {
             url = urlFromPersistenceXml();
         }
-        if (url != null && setting("LMS_DB_USER") != null) {
+        if (url != null && isSqlServer(url) && setting("LMS_DB_USER") != null) {
             StringBuilder kept = new StringBuilder();
             for (String part : url.split(";")) {
                 String p = part.trim();
@@ -114,6 +117,10 @@ public final class DatabaseInitializer {
             url = kept.toString();
         }
         return url;
+    }
+
+    private static boolean isSqlServer(String url) {
+        return url.toLowerCase().startsWith("jdbc:sqlserver:");
     }
 
     private static boolean exists(Connection conn, String database) throws SQLException {

@@ -23,7 +23,7 @@ import java.time.LocalDateTime;
 public abstract class BaseEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY) // SQL Server IDENTITY column
+    @GeneratedValue(strategy = GenerationType.IDENTITY) // auto-increment column (IDENTITY / SERIAL)
     private Long id;
 
     @Column(name = "date_created", nullable = false, updatable = false)

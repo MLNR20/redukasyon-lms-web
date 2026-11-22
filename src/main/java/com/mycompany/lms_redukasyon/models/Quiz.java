@@ -28,7 +28,7 @@ public class Quiz extends BaseEntity {
     private String title;
 
     /** Instructions shown before the quiz. Rich text, always cleaned by {@link HtmlSanitizer}. */
-    @Column(columnDefinition = "NVARCHAR(MAX)")
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     /** Percentage (0-100) a student must reach to pass. */

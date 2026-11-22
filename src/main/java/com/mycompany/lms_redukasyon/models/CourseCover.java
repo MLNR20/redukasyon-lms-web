@@ -3,7 +3,6 @@ package com.mycompany.lms_redukasyon.models;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
@@ -23,8 +22,7 @@ public class CourseCover extends BaseEntity {
     @Column(name = "content_type", nullable = false, length = 50)
     private String contentType;
 
-    @Lob
-    @Column(nullable = false, columnDefinition = "VARBINARY(MAX)")
+    @Column(nullable = false, columnDefinition = "BYTEA")
     private byte[] data;
 
     public CourseCover() {
