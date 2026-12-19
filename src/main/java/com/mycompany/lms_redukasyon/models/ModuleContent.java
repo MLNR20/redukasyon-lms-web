@@ -40,7 +40,45 @@ public class ModuleContent extends BaseEntity {
     @Column(nullable = false)
     private int position = 1;
 
+    /** For IMAGE items: the object name in the image storage container. The picture itself is not in the database. */
+    @Column(name = "image_key", length = 100)
+    private String imageKey;
+
+    /** For IMAGE items: the type found from the file's first bytes (image/png, image/jpeg, ...). */
+    @Column(name = "image_type", length = 30)
+    private String imageType;
+
+    /** For IMAGE items: size of the stored file in bytes. */
+    @Column(name = "image_size")
+    private Integer imageSize;
+
     public ModuleContent() {
+    }
+
+    public String getImageKey() {
+        return imageKey;
+    }
+
+    public String getImageType() {
+        return imageType;
+    }
+
+    public Integer getImageSize() {
+        return imageSize;
+    }
+
+    /** Points this item at a stored picture. */
+    public void setImage(String key, String type, int size) {
+        this.imageKey = key;
+        this.imageType = type;
+        this.imageSize = size;
+    }
+
+    /** Forgets the stored picture (the caller removes the file from the container). */
+    public void clearImage() {
+        this.imageKey = null;
+        this.imageType = null;
+        this.imageSize = null;
     }
 
     public Module getModule() {

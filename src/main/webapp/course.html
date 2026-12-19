@@ -86,7 +86,7 @@
                     $('#modules-message').text(text).removeClass('hidden');
                 }
 
-                var CONTENT_LABEL = {TEXT: 'Lesson', VIDEO: 'Video', LINK: 'Link'};
+                var CONTENT_LABEL = {TEXT: 'Lesson', VIDEO: 'Video', LINK: 'Link', IMAGE: 'Image'};
 
                 function sectionHeading(text, addHref) {
                     var $h = $('<div>').addClass('flex items-center justify-between mb-2')
@@ -108,6 +108,13 @@
                         $li.append($('<details>')
                                 .append($('<summary>').addClass('font-medium text-gray-900 cursor-pointer').text(c.title))
                                 .append($body));
+                    } else if (c.type === 'IMAGE') {
+                        var $figure = $('<div>').addClass('mt-2');
+                        $figure.append($('<img>').attr({src: c.imageUrl, alt: c.title, loading: 'lazy'})
+                                .addClass('max-w-full max-h-96 border border-gray-200 rounded-lg'));
+                        $li.append($('<details>').prop('open', true)
+                                .append($('<summary>').addClass('font-medium text-gray-900 cursor-pointer').text(c.title))
+                                .append($figure));
                     } else {
                         $li.append($('<a>').addClass('font-medium text-blue-700 hover:underline')
                                 .attr({href: c.url, target: '_blank', rel: 'noopener noreferrer'}).text(c.title));

@@ -33,6 +33,28 @@ You need: JDK 8+ (the project compiles at Java 8), Maven (NetBeans bundles one),
 UPDATE users SET role_id = (SELECT id FROM roles WHERE name = 'ADMIN') WHERE username = 'your_username';
 ```
 
+## Image storage (Docker)
+
+Pictures uploaded as course **materials** (content type `IMAGE`) are not kept in the database. They live in a Docker
+container running SeaweedFS, an S3-compatible object store; the database row only holds the object's name, type and
+size (`module_contents.image_key`, `image_type`, `image_size`). The browser never talks to the container: the app reads
+the file and serves it from `GET /api/content-image?id=...`, so the course's visibility rules still apply.
+
+1. Add two values of your own (long and random) to `.env`, as in `.env.example`:
+   `LMS_STORAGE_ACCESS_KEY` and `LMS_STORAGE_SECRET_KEY`.
+2. Start the container (needs Docker Desktop running): `docker compose up -d image-storage`.
+   It listens on `127.0.0.1:8333` only and keeps files in the named volume `lms_images`, which survives restarts
+   and `docker compose down` (`docker compose down -v` deletes the images).
+3. Start Tomcat with the **same two values** as environment variables (or `-D` properties), like the database ones.
+   Optional: `LMS_STORAGE_ENDPOINT` (default `http://127.0.0.1:8333`) and `LMS_STORAGE_BUCKET` (default `lms-images`,
+   created on the first upload).
+
+Without the two keys, uploading an image is refused with a clear message and everything else keeps working. If the
+container is stopped, uploads and image views answer 502 and nothing half-saved is left behind. Limits: PNG, JPEG, GIF or
+WebP only (checked from the file's first bytes, SVG refused), 5 MB. Replacing an image, or changing the item to another
+type, removes the old file from the container; a soft-deleted item keeps its file so it can be restored.
+The storage code speaks the S3 protocol, so MinIO, AWS S3 or Cloudflare R2 work by changing the endpoint and keys.
+
 ## What was checked, and how
 
 Everything below was run during development on a developer machine **without** SQL Server, Tomcat 9 or the real jsoup,

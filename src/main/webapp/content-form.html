@@ -47,6 +47,7 @@
                                     <option value="TEXT">Lesson (text)</option>
                                     <option value="VIDEO">Video</option>
                                     <option value="LINK">Link</option>
+                                    <option value="IMAGE">Image</option>
                                 </select>
                             </div>
                             <div>
@@ -67,6 +68,17 @@
                             <input type="url" id="url" name="url" maxlength="1000" placeholder="https://"
                                    class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
                             <p class="mt-1 text-xs text-gray-500">Must start with http:// or https://</p>
+                        </div>
+
+                        <div id="image-field" class="hidden">
+                            <label for="image" class="block mb-2 text-sm font-medium text-gray-900">Image</label>
+                            <div id="image-preview" class="hidden mb-3">
+                                <img id="image-preview-img" alt="Image preview"
+                                     class="max-w-full max-h-72 border border-gray-200 rounded-lg bg-gray-50">
+                            </div>
+                            <input type="file" id="image" name="file" accept="image/png,image/jpeg,image/gif,image/webp"
+                                   class="block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none">
+                            <p id="image-hint" class="mt-1 text-xs text-gray-500">PNG, JPEG, GIF or WebP, up to 5 MB. Stored in the image storage container.</p>
                         </div>
 
                         <p id="form-error" class="hidden text-sm text-red-600" role="alert"></p>
@@ -107,11 +119,52 @@
                     $('#body').lmsRichText({height: 280});
                 }
 
+                var MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+                var IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+                var existingImageUrl = null; // the picture this item has now, if any
+                var previewObjectUrl = null;
+
                 function showTypeFields() {
-                    var isText = $('#type').val() === 'TEXT';
-                    $('#text-field').toggleClass('hidden', !isText);
-                    $('#url-field').toggleClass('hidden', isText);
+                    var type = $('#type').val();
+                    $('#text-field').toggleClass('hidden', type !== 'TEXT');
+                    $('#url-field').toggleClass('hidden', type !== 'VIDEO' && type !== 'LINK');
+                    $('#image-field').toggleClass('hidden', type !== 'IMAGE');
                 }
+
+                function showImage(src) {
+                    $('#image-preview').toggleClass('hidden', !src);
+                    if (src) {
+                        $('#image-preview-img').attr('src', src);
+                    }
+                }
+
+                // Shows the chosen file before it is uploaded; the server checks the real file type again.
+                $('#image').on('change', function () {
+                    $error.addClass('hidden');
+                    if (previewObjectUrl) {
+                        URL.revokeObjectURL(previewObjectUrl);
+                        previewObjectUrl = null;
+                    }
+                    var file = this.files[0];
+                    if (!file) {
+                        showImage(existingImageUrl);
+                        return;
+                    }
+                    if ($.inArray(file.type, IMAGE_TYPES) < 0) {
+                        showError('Use a PNG, JPEG, GIF or WebP image.');
+                        $(this).val('');
+                        showImage(existingImageUrl);
+                        return;
+                    }
+                    if (file.size > MAX_IMAGE_BYTES) {
+                        showError('The image is too large (max 5 MB).');
+                        $(this).val('');
+                        showImage(existingImageUrl);
+                        return;
+                    }
+                    previewObjectUrl = URL.createObjectURL(file);
+                    showImage(previewObjectUrl);
+                });
 
                 function pointBackTo(id) {
                     var url = 'course.html?id=' + encodeURIComponent(id);
@@ -144,22 +197,39 @@
                         return;
                     }
                     var type = $('#type').val();
+                    var file = $('#image')[0].files[0];
+                    if (type === 'IMAGE' && !file && !existingImageUrl) {
+                        showError('Choose an image to upload.');
+                        return;
+                    }
+
+                    var fields = {
+                        id: contentId || '',
+                        moduleId: moduleId || '',
+                        title: title,
+                        type: type,
+                        position: $.trim($('#position').val()),
+                        body: type === 'TEXT' ? $('#body').lmsRichText('html') : '',
+                        url: (type === 'VIDEO' || type === 'LINK') ? $.trim($('#url').val()) : ''
+                    };
+                    var request = {url: 'api/contents', method: 'POST', dataType: 'json'};
+                    if (type === 'IMAGE') { // a picture needs a multipart request
+                        var form = new FormData();
+                        $.each(fields, function (name, value) {
+                            form.append(name, value);
+                        });
+                        if (file) {
+                            form.append('file', file);
+                        }
+                        request.data = form;
+                        request.processData = false;
+                        request.contentType = false;
+                    } else {
+                        request.data = fields;
+                    }
 
                     $save.prop('disabled', true);
-                    $.ajax({
-                        url: 'api/contents',
-                        method: 'POST',
-                        dataType: 'json',
-                        data: {
-                            id: contentId || '',
-                            moduleId: moduleId || '',
-                            title: title,
-                            type: type,
-                            position: $.trim($('#position').val()),
-                            body: type === 'TEXT' ? $('#body').lmsRichText('html') : '',
-                            url: type === 'TEXT' ? '' : $.trim($('#url').val())
-                        }
-                    }).done(function () {
+                    $.ajax(request).done(function () {
                         window.location.href = courseId ? 'course.html?id=' + encodeURIComponent(courseId) : 'courses.html';
                     }).fail(function (xhr) {
                         $save.prop('disabled', false);
@@ -196,6 +266,11 @@
                             $('#position').val(c.position);
                             $('#url').val(c.url);
                             $('#body').val(c.body); // must be set before the editor starts
+                            if (c.imageUrl) {
+                                existingImageUrl = c.imageUrl;
+                                showImage(c.imageUrl);
+                                $('#image-hint').text('Choose a file only to replace the current image. PNG, JPEG, GIF or WebP, up to 5 MB.');
+                            }
                             showTypeFields();
                             startEditor();
                         })

@@ -7,5 +7,7 @@ public enum ContentType {
     /** A video; {@code url} points at it. */
     VIDEO,
     /** A link to an outside resource; {@code url} points at it. */
-    LINK
+    LINK,
+    /** An uploaded picture. The file lives in the image storage container; see {@code imageKey}. */
+    IMAGE
 }
