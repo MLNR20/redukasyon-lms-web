@@ -1,10 +1,10 @@
 package com.mycompany.lms_redukasyon.web;
 
-import com.mycompany.lms_redukasyon.JPAUtil;
 import com.mycompany.lms_redukasyon.models.PermissionType;
 import com.mycompany.lms_redukasyon.models.User;
 import com.mycompany.lms_redukasyon.repositories.UserRepository;
-import jakarta.persistence.EntityManager;
+import com.mycompany.lms_redukasyon.services.AuthService;
+import com.mycompany.lms_redukasyon.util.Json;
 import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -24,6 +24,7 @@ public class MeServlet extends HttpServlet {
     private static final Logger LOG = Logger.getLogger(MeServlet.class.getName());
 
     private final UserRepository users = new UserRepository();
+    private final AuthService auth = new AuthService();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
@@ -47,24 +48,22 @@ public class MeServlet extends HttpServlet {
             String role = user.getRole().getName();
             StringBuilder json = new StringBuilder("{");
             json.append("\"id\":").append(user.getId());
-            json.append(",\"firstName\":").append(quote(user.getFirstName()));
-            json.append(",\"lastName\":").append(quote(user.getLastName()));
-            json.append(",\"username\":").append(quote(user.getUsername()));
-            json.append(",\"role\":").append(quote(role));
+            json.append(",\"firstName\":").append(Json.quote(user.getFirstName()));
+            json.append(",\"lastName\":").append(Json.quote(user.getLastName()));
+            json.append(",\"username\":").append(Json.quote(user.getUsername()));
+            json.append(",\"role\":").append(Json.quote(role));
             // The permission codes the pages use to decide what to show. The server still checks on every request.
             json.append(",\"permissions\":[");
             boolean firstPermission = true;
-            for (PermissionType p : PermissionType.values()) {
-                if (Auth.can(user, p)) {
-                    json.append(firstPermission ? "" : ",").append(quote(p.name()));
-                    firstPermission = false;
-                }
+            for (PermissionType p : auth.permissionsOf(user)) {
+                json.append(firstPermission ? "" : ",").append(Json.quote(p.name()));
+                firstPermission = false;
             }
             json.append(']');
             if (Auth.can(user, PermissionType.STATS_VIEW)) {
-                json.append(",\"stats\":{\"students\":").append(countByRole("STUDENT"))
-                    .append(",\"teachers\":").append(countByRole("TEACHER"))
-                    .append(",\"admins\":").append(countByRole("ADMIN")).append('}');
+                json.append(",\"stats\":{\"students\":").append(auth.countActiveByRole("STUDENT"))
+                    .append(",\"teachers\":").append(auth.countActiveByRole("TEACHER"))
+                    .append(",\"admins\":").append(auth.countActiveByRole("ADMIN")).append('}');
             }
             json.append('}');
             resp.getWriter().write(json.toString());
@@ -73,37 +72,5 @@ public class MeServlet extends HttpServlet {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().write("{\"error\":\"server error\"}");
         }
-    }
-
-    private long countByRole(String roleName) {
-        EntityManager em = JPAUtil.getEntityManager();
-        try {
-            return em.createQuery("SELECT COUNT(u) FROM User u WHERE u.deleted = false AND u.role.name = :name", Long.class)
-                    .setParameter("name", roleName)
-                    .getSingleResult();
-        } finally {
-            em.close();
-        }
-    }
-
-    /** JSON string literal with the required escapes. */
-    private static String quote(String s) {
-        StringBuilder sb = new StringBuilder("\"");
-        for (char c : (s == null ? "" : s).toCharArray()) {
-            switch (c) {
-                case '"':  sb.append("\\\""); break;
-                case '\\': sb.append("\\\\"); break;
-                case '\n': sb.append("\\n"); break;
-                case '\r': sb.append("\\r"); break;
-                case '\t': sb.append("\\t"); break;
-                default:
-                    if (c < 0x20) {
-                        sb.append(String.format("\\u%04x", (int) c));
-                    } else {
-                        sb.append(c);
-                    }
-            }
-        }
-        return sb.append('"').toString();
     }
 }

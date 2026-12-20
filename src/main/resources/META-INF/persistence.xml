@@ -9,6 +9,7 @@
         <class>com.mycompany.lms_redukasyon.models.Role</class>
         <class>com.mycompany.lms_redukasyon.models.Award</class>
         <class>com.mycompany.lms_redukasyon.models.UserAward</class>
+        <class>com.mycompany.lms_redukasyon.models.Goal</class>
         <class>com.mycompany.lms_redukasyon.models.CourseCover</class>
         <class>com.mycompany.lms_redukasyon.models.User</class>
         <class>com.mycompany.lms_redukasyon.models.RefreshToken</class>

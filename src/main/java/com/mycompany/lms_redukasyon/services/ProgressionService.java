@@ -1,4 +1,4 @@
-package com.mycompany.lms_redukasyon.web;
+package com.mycompany.lms_redukasyon.services;
 
 import com.mycompany.lms_redukasyon.repositories.QuizAttemptRepository;
 import com.mycompany.lms_redukasyon.repositories.QuizAttemptRepository.AttemptRow;
@@ -23,7 +23,7 @@ import java.util.Set;
  * Only live, published quizzes count (see {@link QuizAttemptRepository#attemptRows}), and each quiz counts
  * once however many times it was taken.
  */
-final class ProgressionService {
+public final class ProgressionService {
 
     static final int XP_PER_PASS = 50;
     static final int XP_PER_COURSE = 200;
@@ -33,13 +33,13 @@ final class ProgressionService {
     }
 
     /** Progress in one course. */
-    static final class CourseProgress {
-        final long courseId;
-        final String title;
-        final long totalQuizzes;
-        final long passedQuizzes;
-        final int percent;
-        final int averageBest;
+    public static final class CourseProgress {
+        public final long courseId;
+        public final String title;
+        public final long totalQuizzes;
+        public final long passedQuizzes;
+        public final int percent;
+        public final int averageBest;
 
         CourseProgress(long courseId, String title, long total, long passed, int averageBest) {
             this.courseId = courseId;
@@ -52,27 +52,27 @@ final class ProgressionService {
     }
 
     /** Everything the Progress and Awards pages show about one student. */
-    static final class Stats {
-        final long userId;
-        int xp;
-        int level = 1;
-        int levelStartXp;
-        int nextLevelXp = 100;
-        int passedQuizzes;
-        int attempts;
-        int perfectScores;
-        int coursesCompleted;
-        int averagePercent;
-        final List<CourseProgress> courses = new ArrayList<>();
-        final List<AttemptRow> recent = new ArrayList<>();
+    public static final class Stats {
+        public final long userId;
+        public int xp;
+        public int level = 1;
+        public int levelStartXp;
+        public int nextLevelXp = 100;
+        public int passedQuizzes;
+        public int attempts;
+        public int perfectScores;
+        public int coursesCompleted;
+        public int averagePercent;
+        public final List<CourseProgress> courses = new ArrayList<>();
+        public final List<AttemptRow> recent = new ArrayList<>();
 
-        Stats(long userId) {
+        public Stats(long userId) {
             this.userId = userId;
         }
     }
 
     /** One student's stats. {@code rows} are that student's attempts (oldest first); {@code totals} maps course id to published quizzes. */
-    static Stats compute(long userId, List<AttemptRow> rows, Map<Long, Long> totals) {
+    public static Stats compute(long userId, List<AttemptRow> rows, Map<Long, Long> totals) {
         Stats s = new Stats(userId);
         s.attempts = rows.size();
 
@@ -138,12 +138,12 @@ final class ProgressionService {
     }
 
     /** Stats for one student, reading the database. */
-    static Stats computeFor(long userId, QuizAttemptRepository attempts) {
+    public static Stats computeFor(long userId, QuizAttemptRepository attempts) {
         return compute(userId, attempts.attemptRows(userId), attempts.publishedQuizCountByCourse());
     }
 
     /** Stats for every student who has taken a quiz (user id -> stats), in one pass over the attempts. */
-    static Map<Long, Stats> computeAll(QuizAttemptRepository attempts) {
+    public static Map<Long, Stats> computeAll(QuizAttemptRepository attempts) {
         Map<Long, List<AttemptRow>> byStudent = new LinkedHashMap<>();
         for (AttemptRow r : attempts.attemptRows(null)) {
             List<AttemptRow> list = byStudent.get(r.studentId);

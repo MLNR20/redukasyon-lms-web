@@ -1,11 +1,13 @@
 package com.mycompany.lms_redukasyon.web;
 
+import com.mycompany.lms_redukasyon.util.Json;
 import com.mycompany.lms_redukasyon.models.Module;
 import com.mycompany.lms_redukasyon.models.QuestionType;
 import com.mycompany.lms_redukasyon.models.Quiz;
 import com.mycompany.lms_redukasyon.models.QuizOption;
 import com.mycompany.lms_redukasyon.models.QuizQuestion;
 import com.mycompany.lms_redukasyon.models.User;
+import com.mycompany.lms_redukasyon.repositories.LiveRowRules;
 import com.mycompany.lms_redukasyon.repositories.QuizQuestionRepository;
 import com.mycompany.lms_redukasyon.repositories.QuizRepository;
 import com.mycompany.lms_redukasyon.repositories.UserRepository;
@@ -37,6 +39,7 @@ import javax.servlet.http.HttpServletResponse;
  * correct ones as repeated {@code correct} fields holding the 0-based index of the option.
  * TRUE_FALSE ignores {@code option}: it always gets True and False, and one {@code correct} (0 or 1).
  * Saving a question replaces all its options. POST/DELETE need the X-Requested-With header.
+ * The text is unique among the quiz's live questions (409 otherwise); deleting a question frees it.
  */
 @WebServlet("/api/quiz-questions")
 public class QuizQuestionServlet extends HttpServlet {
@@ -167,7 +170,13 @@ public class QuizQuestionServlet extends HttpServlet {
             question.setText(text);
             question.setType(type);
             question.setPoints(points);
-            QuizQuestion saved = questions.saveWithOptions(question, options);
+            QuizQuestion saved;
+            try {
+                saved = questions.saveWithOptions(question, options);
+            } catch (LiveRowRules.NameTakenException e) {
+                Api.error(resp, HttpServletResponse.SC_CONFLICT, "This quiz already has that question.");
+                return;
+            }
             Api.json(resp, isNew ? HttpServletResponse.SC_CREATED : HttpServletResponse.SC_OK, toJson(saved, options));
         } catch (RuntimeException e) {
             Api.serverError(LOG, resp, e);

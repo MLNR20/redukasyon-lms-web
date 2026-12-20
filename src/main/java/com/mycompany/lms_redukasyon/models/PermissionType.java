@@ -19,6 +19,7 @@ public enum PermissionType {
     PROGRESS_VIEW_ALL("Progress", "See every student's progress and XP", true),
     AWARD_GRANT("Awards", "Grant manual awards to students", true),
     AWARD_MANAGE("Awards", "Create, edit and retire awards", true),
+    GOAL_MANAGE("Goals", "Create, edit, activate and delete goals", true),
     USER_VIEW("Users", "See the list of users", true),
     USER_ASSIGN_ROLE("Users", "Change which role a user has", true),
     ROLE_VIEW("Roles", "See roles and their permissions", true),

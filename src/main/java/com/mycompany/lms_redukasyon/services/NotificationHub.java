@@ -1,4 +1,4 @@
-package com.mycompany.lms_redukasyon.web;
+package com.mycompany.lms_redukasyon.services;
 
 import java.io.IOException;
 import java.security.SecureRandom;
@@ -23,11 +23,11 @@ import javax.websocket.Session;
  * <p>State is in memory: one server instance only. Several instances would need a shared backplane
  * (as SignalR does), e.g. Redis pub/sub.
  */
-final class NotificationHub {
+public final class NotificationHub {
 
-    static final NotificationHub INSTANCE = new NotificationHub();
+    public static final NotificationHub INSTANCE = new NotificationHub();
 
-    static final long TICKET_TTL_MILLIS = 30_000;
+    public static final long TICKET_TTL_MILLIS = 30_000;
     static final int MAX_CONNECTIONS_PER_USER = 5;
     private static final int MAX_PENDING_TICKETS = 10_000;
 
@@ -51,7 +51,7 @@ final class NotificationHub {
     // ------------------------------------------------------------------ tickets
 
     /** A one-time connection ticket for this user, or null if too many are pending. */
-    String issueTicket(long userId) {
+    public String issueTicket(long userId) {
         long now = System.currentTimeMillis();
         for (java.util.Iterator<Ticket> it = tickets.values().iterator(); it.hasNext();) {
             if (it.next().expiresAt <= now) {
@@ -69,14 +69,14 @@ final class NotificationHub {
     }
 
     /** Spends a ticket (it works once). Returns the user id, or null if unknown, used or expired. */
-    Long consumeTicket(String ticket) {
+    public Long consumeTicket(String ticket) {
         Ticket t = ticket == null ? null : tickets.remove(ticket);
         return t != null && t.expiresAt > System.currentTimeMillis() ? Long.valueOf(t.userId) : null;
     }
 
     // ------------------------------------------------------------------ connections
 
-    void register(Long userId, Session session) {
+    public void register(Long userId, Session session) {
         sessions.compute(userId, (k, list) -> {
             List<Session> l = list == null ? new CopyOnWriteArrayList<Session>() : list;
             l.add(session);
@@ -87,7 +87,7 @@ final class NotificationHub {
         });
     }
 
-    void unregister(Long userId, Session session) {
+    public void unregister(Long userId, Session session) {
         sessions.computeIfPresent(userId, (k, list) -> {
             list.remove(session);
             return list.isEmpty() ? null : list;
@@ -100,7 +100,7 @@ final class NotificationHub {
     }
 
     /** Sends one text message to every open connection of the user. Returns how many received it. */
-    int sendToUser(Long userId, String json) {
+    public int sendToUser(Long userId, String json) {
         List<Session> list = sessions.get(userId);
         int delivered = 0;
         if (list != null) {
@@ -116,7 +116,7 @@ final class NotificationHub {
     }
 
     /** Closes all of a user's connections, e.g. after sign-out or a role change. */
-    void disconnectUser(Long userId) {
+    public void disconnectUser(Long userId) {
         List<Session> list = sessions.remove(userId);
         if (list != null) {
             for (Session s : list) {
@@ -126,7 +126,7 @@ final class NotificationHub {
     }
 
     /** Sends to one connection. Writes to a session must not overlap, hence the lock. False if it failed. */
-    boolean send(Session session, String json) {
+    public boolean send(Session session, String json) {
         if (session == null || !session.isOpen()) {
             return false;
         }
@@ -141,7 +141,7 @@ final class NotificationHub {
         }
     }
 
-    static void close(Session session, CloseReason.CloseCode code, String reason) {
+    public static void close(Session session, CloseReason.CloseCode code, String reason) {
         try {
             if (session != null && session.isOpen()) {
                 session.close(new CloseReason(code, reason));

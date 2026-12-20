@@ -1,5 +1,7 @@
 package com.mycompany.lms_redukasyon.web;
 
+import com.mycompany.lms_redukasyon.services.NotificationHub;
+import com.mycompany.lms_redukasyon.services.NotificationService;
 import com.mycompany.lms_redukasyon.repositories.NotificationRepository;
 import java.util.List;
 import java.util.logging.Level;

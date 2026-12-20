@@ -56,9 +56,13 @@ public class QuizQuestionRepository extends GenericRepository<QuizQuestion> {
      * Saves a question and replaces its options in ONE transaction, so a question never ends up with
      * half its options. Old options are soft-deleted; {@code options} are inserted fresh (their
      * {@code question} is set here).
+     *
+     * @throws LiveRowRules.NameTakenException if the quiz already has a live question with this text
      */
     public QuizQuestion saveWithOptions(QuizQuestion question, List<QuizOption> options) {
         return inTransaction(em -> {
+            LiveRowRules.requireUniqueName(em, QuizQuestion.class, "text", question.getText(), question.getId(),
+                    "quiz.id", question.getQuiz().getId());
             QuizQuestion saved;
             if (question.getId() == null) {
                 em.persist(question);

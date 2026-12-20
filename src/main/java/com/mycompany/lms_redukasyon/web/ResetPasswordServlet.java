@@ -1,7 +1,7 @@
 package com.mycompany.lms_redukasyon.web;
 
-import com.mycompany.lms_redukasyon.repositories.PasswordResetTokenRepository;
-import com.mycompany.lms_redukasyon.security.PasswordHasher;
+import com.mycompany.lms_redukasyon.services.AuthService;
+import com.mycompany.lms_redukasyon.services.ServiceException;
 import jakarta.persistence.PersistenceException;
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -20,10 +20,9 @@ import javax.servlet.http.HttpServletResponse;
 @WebServlet("/reset-password")
 public class ResetPasswordServlet extends HttpServlet {
 
-    private static final int MIN_PASSWORD_LENGTH = 8;
     private static final Logger LOG = Logger.getLogger(ResetPasswordServlet.class.getName());
 
-    private final PasswordResetTokenRepository tokens = new PasswordResetTokenRepository();
+    private final AuthService auth = new AuthService();
 
     /** Lets the page tell a good link from a dead one before showing the form. */
     @Override
@@ -31,7 +30,7 @@ public class ResetPasswordServlet extends HttpServlet {
         resp.setHeader("Cache-Control", "no-store");
         resp.setContentType("text/plain");
         try {
-            boolean valid = tokens.isValid(req.getParameter("token"));
+            boolean valid = auth.isResetTokenValid(req.getParameter("token"));
             resp.setStatus(valid ? HttpServletResponse.SC_OK : HttpServletResponse.SC_BAD_REQUEST);
             resp.getWriter().write(valid ? "ok" : "invalid");
         } catch (RuntimeException e) {
@@ -48,18 +47,12 @@ public class ResetPasswordServlet extends HttpServlet {
         String password = req.getParameter("password");
         String confirm = req.getParameter("confirmPassword");
 
-        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
-            fail(req, resp, token, "Password must be at least " + MIN_PASSWORD_LENGTH + " characters.");
-            return;
-        }
-        if (!password.equals(confirm)) {
-            fail(req, resp, token, "Passwords do not match.");
-            return;
-        }
-
         boolean changed;
         try {
-            changed = tokens.redeem(token, PasswordHasher.hash(password));
+            changed = auth.resetPassword(token, password, confirm);
+        } catch (ServiceException e) {
+            fail(req, resp, token, e.getMessage());
+            return;
         } catch (PersistenceException e) {
             LOG.log(Level.SEVERE, "Password reset failed", e);
             fail(req, resp, token, "Something went wrong. Please try again.");

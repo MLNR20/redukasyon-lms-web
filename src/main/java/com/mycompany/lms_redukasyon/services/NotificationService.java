@@ -1,4 +1,4 @@
-package com.mycompany.lms_redukasyon.web;
+package com.mycompany.lms_redukasyon.services;
 
 import com.mycompany.lms_redukasyon.models.Notification;
 import com.mycompany.lms_redukasyon.models.NotificationType;
@@ -6,6 +6,7 @@ import com.mycompany.lms_redukasyon.models.User;
 import com.mycompany.lms_redukasyon.models.UserType;
 import com.mycompany.lms_redukasyon.repositories.NotificationRepository;
 import com.mycompany.lms_redukasyon.repositories.UserRepository;
+import com.mycompany.lms_redukasyon.util.Json;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
@@ -16,7 +17,7 @@ import java.util.regex.Pattern;
  * pushes it live through {@link NotificationHub}.
  * The "quietly" variants never throw: a failed notification must not break the action that caused it.
  */
-final class NotificationService {
+public final class NotificationService {
 
     private static final Logger LOG = Logger.getLogger(NotificationService.class.getName());
 
@@ -35,7 +36,7 @@ final class NotificationService {
      *
      * @return the saved notification, or null if the user does not exist (or is deleted)
      */
-    static Notification notifyUser(Long userId, NotificationType type, String title, String message, String link) {
+    public static Notification notifyUser(Long userId, NotificationType type, String title, String message, String link) {
         User user = userId == null ? null : USERS.findById(userId).orElse(null);
         if (user == null) {
             return null;
@@ -47,7 +48,7 @@ final class NotificationService {
     }
 
     /** Same, but logs instead of throwing. */
-    static void notifyUserQuietly(Long userId, NotificationType type, String title, String message, String link) {
+    public static void notifyUserQuietly(Long userId, NotificationType type, String title, String message, String link) {
         try {
             notifyUser(userId, type, title, message, link);
         } catch (RuntimeException e) {
@@ -56,7 +57,7 @@ final class NotificationService {
     }
 
     /** Tells every active admin except {@code exceptUserId} (the person who did it). Never throws. */
-    static void notifyAdminsQuietly(Long exceptUserId, NotificationType type, String title, String message, String link) {
+    public static void notifyAdminsQuietly(Long exceptUserId, NotificationType type, String title, String message, String link) {
         try {
             for (User admin : USERS.findActiveByRoleNames(UserType.ADMIN.name())) {
                 if (!admin.getId().equals(exceptUserId)) {
@@ -69,13 +70,13 @@ final class NotificationService {
     }
 
     /** Tells the user's open connections the unread count changed (read / dismissed in another tab). */
-    static void pushUnread(Long userId) {
+    public static void pushUnread(Long userId) {
         NotificationHub.INSTANCE.sendToUser(userId, "{\"type\":\"unread\",\"unread\":" + NOTIFICATIONS.countUnread(userId) + "}");
     }
 
     // ------------------------------------------------------------------ JSON
 
-    static String toJson(Notification n) {
+    public static String toJson(Notification n) {
         return "{\"id\":" + n.getId()
                 + ",\"type\":" + Json.quote(n.getType().name())
                 + ",\"title\":" + Json.quote(n.getTitle())
@@ -86,13 +87,13 @@ final class NotificationService {
     }
 
     /** The message pushed over the socket when a new notification arrives. */
-    static String pushJson(Notification n, long unread) {
+    public static String pushJson(Notification n, long unread) {
         return "{\"type\":\"notification\",\"unread\":" + unread + ",\"notification\":" + toJson(n) + "}";
     }
 
     // ------------------------------------------------------------------ helpers
 
-    static String safeLink(String link) {
+    public static String safeLink(String link) {
         String l = link == null ? "" : link.trim();
         return SAFE_LINK.matcher(l).matches() ? l : null;
     }
