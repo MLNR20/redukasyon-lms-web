@@ -1,5 +1,6 @@
 /**
- * <lms-welcome-card> - gradient greeting card with a month calendar on the left.
+ * <lms-welcome-card> - two columns: a month calendar on the left, a gradient greeting card on the right.
+ * On small screens the columns stack, calendar first.
  *
  * Attributes:
  *   first-name, last-name   shown as "Welcome, Last, First"
@@ -86,15 +87,15 @@
             var date = new Date().toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'});
 
             this.innerHTML =
-                    '<section class="flex flex-col gap-5 p-5 rounded-xl shadow-md sm:flex-row sm:items-center '
-                    + 'bg-gradient-to-r from-blue-700 via-indigo-600 to-purple-600">'
-                    + '<div data-calendar class="w-full p-3 bg-white rounded-lg shadow sm:w-64 sm:shrink-0">'
+                    '<div class="grid gap-4 md:grid-cols-[18rem_1fr]">'
+                    + '<div data-calendar class="p-4 bg-white border border-gray-200 rounded-xl shadow-sm">'
                     + calendar(this._month) + '</div>'
-                    + '<div class="min-w-0 text-white">'
+                    + '<section class="flex flex-col justify-center min-w-0 p-6 text-white rounded-xl shadow-md '
+                    + 'bg-gradient-to-r from-blue-700 via-indigo-600 to-purple-600">'
                     + '<p class="text-lg text-blue-100">Welcome,</p>'
                     + '<h2 class="text-3xl font-bold break-words">' + esc(name) + '</h2>'
                     + '<p class="mt-2 text-sm text-blue-100">' + esc(date) + '</p>'
-                    + '</div></section>';
+                    + '</section></div>';
         }
     }
 
