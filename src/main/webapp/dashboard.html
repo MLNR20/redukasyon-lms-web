@@ -51,6 +51,9 @@
                     <div data-lms-notifications class="relative"></div>
                 </div>
 
+                <!-- Greeting and calendar, shown to teachers only (assets/js/components/lms-welcome-card.js) -->
+                <div id="teacher-welcome" class="mb-6"></div>
+
                 <!-- Reusable cards (assets/js/components/lms-card.js). Values show "-" until loaded from the database -->
                 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div data-lms-card data-stat="courses" data-title="Courses" data-icon="book-open" data-tone="blue"></div>
@@ -71,6 +74,7 @@
         <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
         <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
         <script src="assets/js/components/lms-card.js"></script>
+        <script src="assets/js/components/lms-welcome-card.js"></script>
         <script src="assets/js/components/lms-notifications.js"></script>
         <script>
             $(function () {
@@ -82,7 +86,12 @@
                             .attr('user-name', me.firstName + ' ' + me.lastName)
                             .attr('user-email', role + ' · @' + me.username);
                         $('#sidebar').attr('user-permissions', JSON.stringify(me.permissions || [])).attr('user-role', me.role);
-                        $('#welcome').text('Welcome back, ' + me.firstName + '. Here is an overview of your LMS.');
+                        if (me.role === 'TEACHER') { // the card does the greeting
+                            $('#teacher-welcome').append($('<lms-welcome-card>')
+                                    .attr({'first-name': me.firstName, 'last-name': me.lastName}));
+                        } else {
+                            $('#welcome').text('Welcome back, ' + me.firstName + '. Here is an overview of your LMS.');
+                        }
                         if (me.stats) { // only sent to people who hold STATS_VIEW
                             $.each(me.stats, function (key, value) {
                                 $('[data-stat="' + key + '"]').lmsCard('set', {value: value});
